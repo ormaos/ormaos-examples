@@ -19,7 +19,7 @@ What the build does:
 
 The style, the header, the footer and the scripts are in [`site/demo/page.html`](../site/demo/page.html); the first `<style>` block is the one the benchmark pages take.
 
-`--check` needs the Python version that built the committed files (`python` in `terminal.json`): addresses and counts depend on it. CI pins that version for this job. One thing differs between two recordings of the same job: among the repeated I/O that `ormaos show` lists, groups with the same count come in an order that follows the times of that run, and only the first five are shown; `--check` leaves those lines out of its comparison. The build needs git, the network, and a temporary folder outside any git repository (set `TMPDIR` if yours is inside one).
+`--check` needs the Python version that built the committed files (`python` in `terminal.json`): addresses and counts depend on it. CI runs it on the Python of its Ubuntu image, `/usr/bin/python3`, which is the one that built them. One thing differs between two recordings of the same job: among the repeated I/O that `ormaos show` lists, groups with the same count come in an order that follows the times of that run, and only the first five are shown; `--check` leaves those lines out of its comparison. The build needs git, the network, and a temporary folder outside any git repository (set `TMPDIR` if yours is inside one).
 
 To move to a newer ormaos-python: change `ORMAOS_COMMIT`, run the build with `--measure`, then the benchmark build. [`check_docs.py`](../.github/scripts/check_docs.py) also runs in CI: every screen of `terminal.json` is on the page as text, every button leads to a screen that exists, and the page loads nothing from another site.
 
