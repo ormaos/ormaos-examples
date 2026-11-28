@@ -1,0 +1,2163 @@
+{
+ "ormaos": {
+  "repository": "https://github.com/ormaos/ormaos-python",
+  "commit": "ac4db102d3465dc4154d403a2c3dc425cfc42a49",
+  "version": "0.0.1"
+ },
+ "python": "3.14.4",
+ "system": "Linux",
+ "limit": 60,
+ "shown_as": {
+  "folder": "/tmp/demo",
+  "stdlib": "/usr/lib/python3.14",
+  "differs": "…"
+ },
+ "install": {
+  "needs": "Python 3.12 or newer",
+  "commands": [
+   "git clone https://github.com/ormaos/ormaos-examples && cd ormaos-examples/order-sync",
+   "python3 -m venv .venv && .venv/bin/pip install git+https://github.com/ormaos/ormaos-python",
+   "./reset.sh && .venv/bin/ormaos run -- .venv/bin/python job.py"
+  ],
+  "expected": "inventory: 8 items loaded into data/inventory.db\nreset: data/orders.csv restored\nsync finished: OK\normaos: r1 exit 0 in …: 1 Python process, 322 calls, 7 exceptions (6 swallowed), 182 io\normaos: swallowed 6x validate.SkuFormatError at job.py:57, raised at validate.py:24 [r1:e1]\normaos: not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\normaos: saved in .ormaos/r1, next: ormaos exceptions r1:e1 | ormaos tree r1:c1"
+ },
+ "agents_md": "- To see what actually happened inside a Python execution (what ran, how often, what was raised and caught, what I/O happened), record it with `ormaos run -- <command>`; run `ormaos guide` first to learn how.",
+ "not_yet": [
+  "A package on PyPI. Install from GitHub.",
+  "A stable file format. Today's is `provisional-0`.",
+  "Windows and macOS: not tested.",
+  "Reading commands for a folder other than `./.ormaos`.",
+  "Line-by-line reading for `tree`, `exceptions`, `io`, `path` and `diff`.",
+  "A way to know which signal ended a process that nothing waited for.",
+  "Web servers that start worker processes (uvicorn, gunicorn) in the compatibility matrix."
+ ],
+ "scenarios": [
+  {
+   "id": "order-sync",
+   "tab": "order-sync",
+   "what": "inventory",
+   "nodes": [
+    {
+     "id": "start",
+     "steps": [
+      {
+       "cmd": "ormaos run -- python job.py",
+       "out": "sync finished: OK\normaos: r1 exit 0 in …: 1 Python process, 322 calls, 7 exceptions (6 swallowed), 182 io\normaos: swallowed 6x validate.SkuFormatError at job.py:57, raised at validate.py:24 [r1:e1]\normaos: not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\normaos: saved in .ormaos/r1, next: ormaos exceptions r1:e1 | ormaos tree r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n1",
+     "steps": [
+      {
+       "cmd": "ormaos run --path job.py:sync_orders -- python job.py",
+       "out": "sync finished: OK\normaos: r2 exit 0 in …: 1 Python process, 292 calls, 7 exceptions (6 swallowed), 62 io\normaos: swallowed 6x validate.SkuFormatError at job.py:57, raised at validate.py:24 [r2:e1]\normaos: not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\normaos: saved in .ormaos/r2, next: ormaos exceptions r2:e1 | ormaos tree r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n2",
+     "steps": [
+      {
+       "cmd": "ormaos path r2:e1",
+       "out": "r2:c130 sync_orders job.py:49: 231 steps, showing 22-61\n  22    54 |             validate.check_order(order)\n  23        call check_order [r2:c146] returned\n  24    55 |             if inventory.apply_order(conn, order):\n  25        call apply_order [r2:c150] returned\n  26    52 |     for order in orders:\n  27    53 |         try:\n  28    54 |             validate.check_order(order)\n  29        call check_order [r2:c151] returned\n  30    55 |             if inventory.apply_order(conn, order):\n  31        call apply_order [r2:c155] returned\n  32    52 |     for order in orders:\n  33    53 |         try:\n  34    54 |             validate.check_order(order)\n  35        call check_order [r2:c156] returned\n  36    55 |             if inventory.apply_order(conn, order):\n  37        call apply_order [r2:c160] returned\n  38    52 |     for order in orders:\n  39    53 |         try:\n  40    54 |             validate.check_order(order)\n  41        call check_order [r2:c161] raised\n  42        exception validate.SkuFormatError [r2:e1] enters a handler here (swallowed)\n  43    57 |         except Exception as exc:\n  44    58 |             log.warning(\"order %s skipped: %s\", order.order_id, exc)\n  45    59 |             continue\n  46    52 |     for order in orders:\n  47    53 |         try:\n  48    54 |             validate.check_order(order)\n  49        call check_order [r2:c163] returned\n  50    55 |             if inventory.apply_order(conn, order):\n  51        call apply_order [r2:c167] returned\n  52    52 |     for order in orders:\n  53    53 |         try:\n  54    54 |             validate.check_order(order)\n  55        call check_order [r2:c168] returned\n  56    55 |             if inventory.apply_order(conn, order):\n  57        call apply_order [r2:c172] returned\n  58    52 |     for order in orders:\n  59    53 |         try:\n  60    54 |             validate.check_order(order)\n  61        call check_order [r2:c173] returned\n... 170 more steps: --offset 61\nnext: ormaos exceptions r2:e1 | ormaos path r2:c130 --offset 61 | ormaos tree r2:c161 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos path r2:c130 --offset 61",
+        "ormaos tree r2:c161",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n3",
+     "steps": [
+      {
+       "cmd": "ormaos list",
+       "out": "2 recordings in .ormaos, newest first\nr2  …  complete  exit 0  …  1 process, 292 calls, 7 exceptions (6 swallowed), 62 io  python job.py\nr1  …  complete  exit 0  …  1 process, 322 calls, 7 exceptions (6 swallowed), 182 io  python job.py\nnext: ormaos show r2 | ormaos show r1 | ormaos diff r1 r2",
+       "exit": 0,
+       "next": [
+        "ormaos show r2",
+        "ormaos show r1",
+        "ormaos diff r1 r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n4",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:e1",
+       "out": "r1:e1 validate.SkuFormatError: swallowed\n  raised at   validate.py:24 in check_sku  [r1:c168]\n  left calls   check_sku [r1:c168], check_order [r1:c167]\n  handled at  job.py:57 in sync_orders  [r1:c130]  and not raised again\n  message     not recorded; args: tuple[1 str]\n  logs        6 logging records in the call that handled it and below (6 dropped by the level)  [r1:l2]\n  same type, same handler: 6 in all: r1:e1 r1:e2 r1:e3 r1:e4 r1:e5 ...\nnext: ormaos tree r1:c130 | ormaos logs r1:c130 | ormaos io r1:c130 | ormaos tree r1:c168 | ormaos exceptions r1:e2",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c130",
+        "ormaos logs r1:c130",
+        "ormaos io r1:c130",
+        "ormaos tree r1:c168",
+        "ormaos exceptions r1:e2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n5",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c1",
+       "out": "r1:c1 <module>() -> raised  job.py:1  …  io 182  logs 8  calls below: 5\n  r1:c2 <module>() -> NoneType  fetch.py:1  …\n  r1:c3 <module>() -> NoneType  inventory.py:1  …  calls below: 1\n    r1:c4 UnknownSkuError() -> NoneType  inventory.py:40  …\n  r1:c5 <module>() -> NoneType  parse.py:1  …  calls below: 5\n    r1:c6 ParseError() -> NoneType  parse.py:11  …\n    r1:c7 Order() -> NoneType  parse.py:15  …\n    r1:c8 Order.__annotate__(format: int) -> dict[6]  parse.py:15  …\n    r1:c9 <module>() -> NoneType  <string>:1  …\n    r1:c10 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r1:c11 <module>() -> NoneType  validate.py:1  …  calls below: 4\n    r1:c12 ValidationError() -> NoneType  validate.py:10  …\n    r1:c13 SkuFormatError() -> NoneType  validate.py:14  …\n    r1:c14 QuantityError() -> NoneType  validate.py:18  …\n    r1:c15 UnitError() -> NoneType  validate.py:38  …\n  r1:c16 main(argv: NoneType) -> int  job.py:63  …  io 182  logs 8  calls below: 4\n    r1:c17 configure_logging() -> NoneType  job.py:28  …\n    r1:c18 connect(db_path: pathlib.PosixPath) -> sqlite3.Connection  inventory.py:44  …  io 1\n    r1:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n    r1:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 180  logs 6  [swallowed 6x validate.SkuFormatError: r1:e1]  calls below: 66\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c19 | ormaos exceptions r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c19",
+        "ormaos exceptions r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n6",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:e1",
+       "out": "r2:e1 validate.SkuFormatError: swallowed\n  raised at   validate.py:24 in check_sku  [r2:c162]\n  left calls   check_sku [r2:c162], check_order [r2:c161]\n  handled at  job.py:57 in sync_orders  [r2:c130]  and not raised again\n  message     not recorded; args: tuple[1 str]\n  logs        6 logging records in the call that handled it and below (6 dropped by the level)  [r2:l2]\n  same type, same handler: 6 in all: r2:e1 r2:e2 r2:e3 r2:e4 r2:e5 ...\nnext: ormaos path r2:e1 | ormaos tree r2:c130 | ormaos logs r2:c130 | ormaos io r2:c130 | ormaos tree r2:c162",
+       "exit": 0,
+       "next": [
+        "ormaos path r2:e1",
+        "ormaos tree r2:c130",
+        "ormaos logs r2:c130",
+        "ormaos io r2:c130",
+        "ormaos tree r2:c162"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n7",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c1",
+       "out": "r2:c1 <module>() -> raised  job.py:1  …  io 62  logs 8  calls below: 5\n  r2:c2 <module>() -> NoneType  fetch.py:1  …\n  r2:c3 <module>() -> NoneType  inventory.py:1  …  calls below: 1\n    r2:c4 UnknownSkuError() -> NoneType  inventory.py:40  …\n  r2:c5 <module>() -> NoneType  parse.py:1  …  calls below: 5\n    r2:c6 ParseError() -> NoneType  parse.py:11  …\n    r2:c7 Order() -> NoneType  parse.py:15  …\n    r2:c8 Order.__annotate__(format: int) -> dict[6]  parse.py:15  …\n    r2:c9 <module>() -> NoneType  <string>:1  …\n    r2:c10 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r2:c11 <module>() -> NoneType  validate.py:1  …  calls below: 4\n    r2:c12 ValidationError() -> NoneType  validate.py:10  …\n    r2:c13 SkuFormatError() -> NoneType  validate.py:14  …\n    r2:c14 QuantityError() -> NoneType  validate.py:18  …\n    r2:c15 UnitError() -> NoneType  validate.py:38  …\n  r2:c16 main(argv: NoneType) -> int  job.py:63  …  io 62  logs 8  calls below: 4\n    r2:c17 configure_logging() -> NoneType  job.py:28  …\n    r2:c18 connect(db_path: pathlib.PosixPath) -> sqlite3.Connection  inventory.py:44  …  io 1\n    r2:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n    r2:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 60  logs 6  [swallowed 6x validate.SkuFormatError: r2:e1]  calls below: 66\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c19 | ormaos exceptions r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c19",
+        "ormaos exceptions r2:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n8",
+     "steps": [
+      {
+       "cmd": "ormaos path r2:c130 --offset 61",
+       "out": "r2:c130 sync_orders job.py:49: 231 steps, showing 62-101\n   62    55 |             if inventory.apply_order(conn, order):\n   63        call apply_order [r2:c177] returned\n   64    52 |     for order in orders:\n   65    53 |         try:\n   66    54 |             validate.check_order(order)\n   67        call check_order [r2:c178] returned\n   68    55 |             if inventory.apply_order(conn, order):\n   69        call apply_order [r2:c182] returned\n   70    52 |     for order in orders:\n   71    53 |         try:\n   72    54 |             validate.check_order(order)\n   73        call check_order [r2:c183] raised\n   74        exception validate.SkuFormatError [r2:e2] enters a handler here (swallowed)\n   75    57 |         except Exception as exc:\n   76    58 |             log.warning(\"order %s skipped: %s\", order.order_id, exc)\n   77    59 |             continue\n   78    52 |     for order in orders:\n   79    53 |         try:\n   80    54 |             validate.check_order(order)\n   81        call check_order [r2:c185] returned\n   82    55 |             if inventory.apply_order(conn, order):\n   83        call apply_order [r2:c189] returned\n   84    52 |     for order in orders:\n   85    53 |         try:\n   86    54 |             validate.check_order(order)\n   87        call check_order [r2:c190] returned\n   88    55 |             if inventory.apply_order(conn, order):\n   89        call apply_order [r2:c194] returned\n   90    52 |     for order in orders:\n   91    53 |         try:\n   92    54 |             validate.check_order(order)\n   93        call check_order [r2:c195] returned\n   94    55 |             if inventory.apply_order(conn, order):\n   95        call apply_order [r2:c199] returned\n   96    52 |     for order in orders:\n   97    53 |         try:\n   98    54 |             validate.check_order(order)\n   99        call check_order [r2:c200] raised\n  100        exception validate.SkuFormatError [r2:e3] enters a handler here (swallowed)\n  101    57 |         except Exception as exc:\n... 130 more steps: --offset 101\nnext: ormaos exceptions r2:e2 | ormaos exceptions r2:e3 | ormaos path r2:c130 --offset 101 | ormaos tree r2:c183 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e2",
+        "ormaos exceptions r2:e3",
+        "ormaos path r2:c130 --offset 101",
+        "ormaos tree r2:c183",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n9",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c161",
+       "out": "inside: r2:c1 <module> > r2:c16 main > r2:c130 sync_orders\nr2:c161 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n  r2:c162 check_sku(sku: str[8]) -> raised  validate.py:22  …\nnext: ormaos tree r2:c130 | ormaos exceptions r2:c161",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c130",
+        "ormaos exceptions r2:c161"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n10",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c130",
+       "out": "inside: r2:c1 <module> > r2:c16 main\nr2:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 60  logs 6  [swallowed 6x validate.SkuFormatError: r2:e1]  calls below: 66\n  r2:c131 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c132 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c133 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c134 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c135 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c136 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c137 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c138 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c139 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c140 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c141 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c142 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c143 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c144 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c145 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c146 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c147 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c148 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c149 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c150 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c151 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c152 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c153 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c154 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c155 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c156 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c157 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c158 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c159 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n... 55 of the 66 calls directly below r2:c130 are not shown (30 check_order, 25 apply_order; 6 raised): --offset 11\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c130 --offset 11 | ormaos path r2:c130 | ormaos tree r2:c16 | ormaos exceptions r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c130 --offset 11",
+        "ormaos path r2:c130",
+        "ormaos tree r2:c16",
+        "ormaos exceptions r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n11",
+     "steps": [
+      {
+       "cmd": "ormaos show r2",
+       "out": "r2 exit 0 in …: 1 Python process, 292 calls, 7 exceptions (6 swallowed, 0 uncaught)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nswallowed 6x validate.SkuFormatError at job.py:57 in sync_orders, raised at validate.py:24  [r2:e1]\nio: 62 events (sqlite 61, file 1)\nio: 30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\" from inventory.py:87  [r2:i3]\nio: 30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\" from inventory.py:92  [r2:i4]\nlogs: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\nnot collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c1 | ormaos io r2 | ormaos io r2:i3 | ormaos logs r2",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c1",
+        "ormaos io r2",
+        "ormaos io r2:i3",
+        "ormaos logs r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n12",
+     "steps": [
+      {
+       "cmd": "ormaos show r1",
+       "out": "r1 exit 0 in …: 1 Python process, 322 calls, 7 exceptions (6 swallowed, 0 uncaught)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nswallowed 6x validate.SkuFormatError at job.py:57 in sync_orders, raised at validate.py:24  [r1:e1]\nio: 182 events (sqlite 181, file 1)\nio: 30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\" from inventory.py:87  [r1:i3]\nio: 30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\" from inventory.py:92  [r1:i4]\nio: 30x sqlite BEGIN from inventory.py:101  [r1:i5]\nio: 30x sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\" from inventory.py:101  [r1:i6]\nio: 30x sqlite \"INSERT INTO applied_orders (order_id, sku, quantity, applied_at) VALU...\" from inventory.py:105  [r1:i7]\n... 1 more lines of code repeated io: ormaos io r1\nlogs: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\nnot collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c1 | ormaos io r1 | ormaos io r1:i3 | ormaos logs r1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c1",
+        "ormaos io r1",
+        "ormaos io r1:i3",
+        "ormaos logs r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n13",
+     "steps": [
+      {
+       "cmd": "ormaos diff r1 r2",
+       "out": "r1 -> r2, matched by place in the code and order, not by address\n  r1: exit 0, 322 calls, 7 exceptions, 182 io events, 8 logging records\n  r2: exit 0, 292 calls, 7 exceptions, 62 io events, 8 logging records\ncapabilities: calls context dataframes exceptions io logs tensors in r1, calls context dataframes exceptions io logs path tensors in r2\npath scope: none in r1, job.py:sync_orders in r2\ncalls: 1 of 31 places differ\n  to_units at inventory.py:71: 30 calls in r1, none in r2  [r1:c136]\nexceptions: the same in both (2 groups)\nio: 4 of 8 groups differ\n  sqlite BEGIN  at inventory.py:101 in apply_order: 30 in r1, none in r2  [r1:i5]\n  sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\"  at inventory.py:101 in apply_order: 30 in r1, none in r2  [r1:i6]\n  sqlite \"INSERT INTO applied_orders (order_id, sku, quantity, applied_at) VALU...\"  at inventory.py:105 in apply_order: 30 in r1, none in r2  [r1:i7]\n  sqlite COMMIT  at inventory.py:100 in apply_order: 30 in r1, none in r2  [r1:i8]\nlogs: the same in both (3 groups)\ndata: the same in both (0 places)\nnot compared: values, shapes of arguments and results, durations, cpu and memory, the lines of `path`, which process or thread an event was in, the versions of the code\nnext: ormaos tree r1:c136 | ormaos io r1:i5 | ormaos io r1:i6 | ormaos show r1 | ormaos show r2",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c136",
+        "ormaos io r1:i5",
+        "ormaos io r1:i6",
+        "ormaos show r1",
+        "ormaos show r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n14",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c130",
+       "out": "inside: r1:c1 <module> > r1:c16 main\nr1:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 180  logs 6  [swallowed 6x validate.SkuFormatError: r1:e1]  calls below: 66\n  r1:c131 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c132 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c133 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c134 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c135 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c136 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c137 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c138 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c139 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c140 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c141 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c142 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c143 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c144 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c145 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c146 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c147 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c148 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c149 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c150 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c151 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c152 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c153 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c154 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c155 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c156 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c157 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c158 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c159 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n... 56 of the 66 calls directly below r1:c130 are not shown (31 check_order, 25 apply_order; 6 raised): --offset 10\n... 1 of the 1 calls directly below r1:c159 are not shown (1 to_units): --offset 0\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c130 --offset 10 | ormaos tree r1:c159 --offset 0 | ormaos tree r1:c16 | ormaos exceptions r1:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c130 --offset 10",
+        "ormaos tree r1:c159 --offset 0",
+        "ormaos tree r1:c16",
+        "ormaos exceptions r1:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n15",
+     "steps": [
+      {
+       "cmd": "ormaos logs r1:c130",
+       "out": "r1:c130 sync_orders and the calls below it: 6 logging records (WARNING 6), 6 dropped by the level\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r1:l2]\nnext: ormaos logs r1:l2 | ormaos tree r1:c130 | ormaos logs r1:c16",
+       "exit": 0,
+       "next": [
+        "ormaos logs r1:l2",
+        "ormaos tree r1:c130",
+        "ormaos logs r1:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n16",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:c130",
+       "out": "r1:c130 sync_orders and the calls below it: 180 io events (sqlite 180)\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r1:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r1:i4]\n  30x sqlite BEGIN  at inventory.py:101 in apply_order  [r1:i5]\n  30x sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\"  at inventory.py:101 in apply_order  [r1:i6]\n  30x sqlite \"INSERT INTO applied_orders (order_id, sku, quantity, applied_at) VALU...\"  at inventory.py:105 in apply_order  [r1:i7]\n  30x sqlite COMMIT  at inventory.py:100 in apply_order  [r1:i8]\ncalls directly below: 36 check_order (6 raised, no io), 30 apply_order (180 io)\nnext: ormaos io r1:i3 | ormaos io r1:i4 | ormaos tree r1:c130 | ormaos io r1:c16",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i3",
+        "ormaos io r1:i4",
+        "ormaos tree r1:c130",
+        "ormaos io r1:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n17",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c168",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c130 sync_orders > r1:c167 check_order\nr1:c168 check_sku(sku: str[8]) -> raised  validate.py:22  …\nnext: ormaos tree r1:c167 | ormaos exceptions r1:c168",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c167",
+        "ormaos exceptions r1:c168"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n18",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:e2",
+       "out": "r1:e2 validate.SkuFormatError: swallowed\n  raised at   validate.py:24 in check_sku  [r1:c194]\n  left calls   check_sku [r1:c194], check_order [r1:c193]\n  handled at  job.py:57 in sync_orders  [r1:c130]  and not raised again\n  message     not recorded; args: tuple[1 str]\n  logs        6 logging records in the call that handled it and below (6 dropped by the level)  [r1:l2]\n  same type, same handler: 6 in all: r1:e1 r1:e2 r1:e3 r1:e4 r1:e5 ...\nnext: ormaos tree r1:c130 | ormaos logs r1:c130 | ormaos io r1:c130 | ormaos tree r1:c194 | ormaos exceptions r1:e1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c130",
+        "ormaos logs r1:c130",
+        "ormaos io r1:c130",
+        "ormaos tree r1:c194",
+        "ormaos exceptions r1:e1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n19",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c19",
+       "out": "inside: r1:c1 <module> > r1:c16 main\nr1:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n  r1:c20 from_csv(path: pathlib.PosixPath) -> list[36 dict]  fetch.py:24  …  io 1\n  r1:c21 parse_rows(rows: list[36 dict]) -> list[36 parse.Order]  parse.py:45  …  calls below: 72\n    r1:c22 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c24 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c26 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c28 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c30 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c32 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c34 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c36 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c38 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c40 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c42 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c44 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c46 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c48 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c50 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c52 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c54 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c56 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c58 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c60 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c62 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c64 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c66 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c68 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c70 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c72 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c74 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n... 45 of the 72 calls directly below r1:c21 are not shown (36 parse_rows.<locals>.<lambda>, 9 parse_row): --offset 27\nnext: ormaos tree r1:c21 --offset 27 | ormaos tree r1:c22 | ormaos tree r1:c16 | ormaos exceptions r1:c19",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c21 --offset 27",
+        "ormaos tree r1:c22",
+        "ormaos tree r1:c16",
+        "ormaos exceptions r1:c19"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n20",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c1",
+       "out": "r1:c1 <module> and the calls below it: 7 exceptions (6 swallowed, 0 uncaught)\nr1:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e2 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e3 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e4 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e5 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e6 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e7 exit SystemExit  raised at job.py:86\nnext: ormaos exceptions r1:e1 | ormaos exceptions r1:e2 | ormaos tree r1:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos exceptions r1:e2",
+        "ormaos tree r1:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n21",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:c130",
+       "out": "r2:c130 sync_orders and the calls below it: 6 logging records (WARNING 6), 6 dropped by the level\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r2:l2]\nnext: ormaos logs r2:l2 | ormaos tree r2:c130 | ormaos logs r2:c16",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c130",
+        "ormaos logs r2:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n22",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:c130",
+       "out": "r2:c130 sync_orders and the calls below it: 60 io events (sqlite 60)\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r2:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r2:i4]\ncalls directly below: 36 check_order (6 raised, no io), 30 apply_order (60 io)\nnext: ormaos io r2:i3 | ormaos io r2:i4 | ormaos tree r2:c130 | ormaos io r2:c16",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i3",
+        "ormaos io r2:i4",
+        "ormaos tree r2:c130",
+        "ormaos io r2:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n23",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c162",
+       "out": "inside: r2:c1 <module> > r2:c16 main > r2:c130 sync_orders > r2:c161 check_order\nr2:c162 check_sku(sku: str[8]) -> raised  validate.py:22  …\nnext: ormaos tree r2:c161 | ormaos exceptions r2:c162",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c161",
+        "ormaos exceptions r2:c162"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n24",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c19",
+       "out": "inside: r2:c1 <module> > r2:c16 main\nr2:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n  r2:c20 from_csv(path: pathlib.PosixPath) -> list[36 dict]  fetch.py:24  …  io 1\n  r2:c21 parse_rows(rows: list[36 dict]) -> list[36 parse.Order]  parse.py:45  …  calls below: 72\n    r2:c22 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c24 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c26 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c28 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c30 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c32 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c34 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c36 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c38 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c40 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c42 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c44 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c46 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c48 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c50 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c52 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c54 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c56 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c58 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c60 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c62 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c64 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c66 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c68 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c70 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c72 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r2:c74 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n... 45 of the 72 calls directly below r2:c21 are not shown (36 parse_rows.<locals>.<lambda>, 9 parse_row): --offset 27\nnext: ormaos tree r2:c21 --offset 27 | ormaos tree r2:c22 | ormaos tree r2:c16 | ormaos exceptions r2:c19",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c21 --offset 27",
+        "ormaos tree r2:c22",
+        "ormaos tree r2:c16",
+        "ormaos exceptions r2:c19"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n25",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c1",
+       "out": "r2:c1 <module> and the calls below it: 7 exceptions (6 swallowed, 0 uncaught)\nr2:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e2 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e3 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e4 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e5 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e6 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e7 exit SystemExit  raised at job.py:86\nnext: ormaos exceptions r2:e1 | ormaos exceptions r2:e2 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos exceptions r2:e2",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n26",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:e2",
+       "out": "r2:e2 validate.SkuFormatError: swallowed\n  raised at   validate.py:24 in check_sku  [r2:c184]\n  left calls   check_sku [r2:c184], check_order [r2:c183]\n  handled at  job.py:57 in sync_orders  [r2:c130]  and not raised again\n  message     not recorded; args: tuple[1 str]\n  logs        6 logging records in the call that handled it and below (6 dropped by the level)  [r2:l2]\n  same type, same handler: 6 in all: r2:e1 r2:e2 r2:e3 r2:e4 r2:e5 ...\nnext: ormaos path r2:e2 | ormaos tree r2:c130 | ormaos logs r2:c130 | ormaos io r2:c130 | ormaos tree r2:c184",
+       "exit": 0,
+       "next": [
+        "ormaos path r2:e2",
+        "ormaos tree r2:c130",
+        "ormaos logs r2:c130",
+        "ormaos io r2:c130",
+        "ormaos tree r2:c184"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n27",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:e3",
+       "out": "r2:e3 validate.SkuFormatError: swallowed\n  raised at   validate.py:24 in check_sku  [r2:c201]\n  left calls   check_sku [r2:c201], check_order [r2:c200]\n  handled at  job.py:57 in sync_orders  [r2:c130]  and not raised again\n  message     not recorded; args: tuple[1 str]\n  logs        6 logging records in the call that handled it and below (6 dropped by the level)  [r2:l2]\n  same type, same handler: 6 in all: r2:e1 r2:e2 r2:e3 r2:e4 r2:e5 ...\nnext: ormaos path r2:e3 | ormaos tree r2:c130 | ormaos logs r2:c130 | ormaos io r2:c130 | ormaos tree r2:c201",
+       "exit": 0,
+       "next": [
+        "ormaos path r2:e3",
+        "ormaos tree r2:c130",
+        "ormaos logs r2:c130",
+        "ormaos io r2:c130",
+        "ormaos tree r2:c201"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n28",
+     "steps": [
+      {
+       "cmd": "ormaos path r2:c130 --offset 101",
+       "out": "r2:c130 sync_orders job.py:49: 231 steps, showing 102-141\n  102    58 |             log.warning(\"order %s skipped: %s\", order.order_id, exc)\n  103    59 |             continue\n  104    52 |     for order in orders:\n  105    53 |         try:\n  106    54 |             validate.check_order(order)\n  107        call check_order [r2:c202] returned\n  108    55 |             if inventory.apply_order(conn, order):\n  109        call apply_order [r2:c206] returned\n  110    52 |     for order in orders:\n  111    53 |         try:\n  112    54 |             validate.check_order(order)\n  113        call check_order [r2:c207] returned\n  114    55 |             if inventory.apply_order(conn, order):\n  115        call apply_order [r2:c211] returned\n  116    52 |     for order in orders:\n  117    53 |         try:\n  118    54 |             validate.check_order(order)\n  119        call check_order [r2:c212] returned\n  120    55 |             if inventory.apply_order(conn, order):\n  121        call apply_order [r2:c216] returned\n  122    52 |     for order in orders:\n  123    53 |         try:\n  124    54 |             validate.check_order(order)\n  125        call check_order [r2:c217] returned\n  126    55 |             if inventory.apply_order(conn, order):\n  127        call apply_order [r2:c221] returned\n  128    52 |     for order in orders:\n  129    53 |         try:\n  130    54 |             validate.check_order(order)\n  131        call check_order [r2:c222] raised\n  132        exception validate.SkuFormatError [r2:e4] enters a handler here (swallowed)\n  133    57 |         except Exception as exc:\n  134    58 |             log.warning(\"order %s skipped: %s\", order.order_id, exc)\n  135    59 |             continue\n  136    52 |     for order in orders:\n  137    53 |         try:\n  138    54 |             validate.check_order(order)\n  139        call check_order [r2:c224] returned\n  140    55 |             if inventory.apply_order(conn, order):\n  141        call apply_order [r2:c228] returned\n... 90 more steps: --offset 141\nnext: ormaos exceptions r2:e4 | ormaos path r2:c130 --offset 141 | ormaos tree r2:c222 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e4",
+        "ormaos path r2:c130 --offset 141",
+        "ormaos tree r2:c222",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n29",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c183",
+       "out": "inside: r2:c1 <module> > r2:c16 main > r2:c130 sync_orders\nr2:c183 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n  r2:c184 check_sku(sku: str[9]) -> raised  validate.py:22  …\nnext: ormaos tree r2:c130 | ormaos exceptions r2:c183",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c130",
+        "ormaos exceptions r2:c183"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n30",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c161",
+       "out": "r2:c161 check_order and the calls below it: 1 exception (1 swallowed, 0 uncaught)\nr2:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n31",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c130 --offset 11",
+       "out": "inside: r2:c1 <module> > r2:c16 main\nr2:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 60  logs 6  [swallowed 6x validate.SkuFormatError: r2:e1]  calls below: 66\n  r2:c160 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c161 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r2:c162 check_sku(sku: str[8]) -> raised  validate.py:22  …\n  r2:c163 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c164 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c165 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c166 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c167 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c168 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c169 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c170 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c171 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c172 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c173 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c174 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c175 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c176 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c177 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c178 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c179 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c180 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c181 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r2:c182 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n  r2:c183 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r2:c184 check_sku(sku: str[9]) -> raised  validate.py:22  …\n  r2:c185 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c186 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r2:c187 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r2:c188 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n... 43 of the 66 calls directly below r2:c130 are not shown (23 check_order, 20 apply_order; 4 raised): --offset 23\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c130 --offset 23 | ormaos path r2:c130 | ormaos tree r2:c16 | ormaos exceptions r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c130 --offset 23",
+        "ormaos path r2:c130",
+        "ormaos tree r2:c16",
+        "ormaos exceptions r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n32",
+     "steps": [
+      {
+       "cmd": "ormaos path r2:c130",
+       "out": "r2:c130 sync_orders job.py:49: 231 steps, showing 1-40\n   1    51 |     applied = 0\n   2    52 |     for order in orders:\n   3    53 |         try:\n   4    54 |             validate.check_order(order)\n   5        call check_order [r2:c131] returned\n   6    55 |             if inventory.apply_order(conn, order):\n   7        call apply_order [r2:c135] returned\n   8    52 |     for order in orders:\n   9    53 |         try:\n  10    54 |             validate.check_order(order)\n  11        call check_order [r2:c136] returned\n  12    55 |             if inventory.apply_order(conn, order):\n  13        call apply_order [r2:c140] returned\n  14    52 |     for order in orders:\n  15    53 |         try:\n  16    54 |             validate.check_order(order)\n  17        call check_order [r2:c141] returned\n  18    55 |             if inventory.apply_order(conn, order):\n  19        call apply_order [r2:c145] returned\n  20    52 |     for order in orders:\n  21    53 |         try:\n  22    54 |             validate.check_order(order)\n  23        call check_order [r2:c146] returned\n  24    55 |             if inventory.apply_order(conn, order):\n  25        call apply_order [r2:c150] returned\n  26    52 |     for order in orders:\n  27    53 |         try:\n  28    54 |             validate.check_order(order)\n  29        call check_order [r2:c151] returned\n  30    55 |             if inventory.apply_order(conn, order):\n  31        call apply_order [r2:c155] returned\n  32    52 |     for order in orders:\n  33    53 |         try:\n  34    54 |             validate.check_order(order)\n  35        call check_order [r2:c156] returned\n  36    55 |             if inventory.apply_order(conn, order):\n  37        call apply_order [r2:c160] returned\n  38    52 |     for order in orders:\n  39    53 |         try:\n  40    54 |             validate.check_order(order)\n... 191 more steps: --offset 40\nnext: ormaos path r2:c130 --offset 40 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos path r2:c130 --offset 40",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n33",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c16",
+       "out": "inside: r2:c1 <module>\nr2:c16 main(argv: NoneType) -> int  job.py:63  …  io 62  logs 8  calls below: 4\n  r2:c17 configure_logging() -> NoneType  job.py:28  …\n  r2:c18 connect(db_path: pathlib.PosixPath) -> sqlite3.Connection  inventory.py:44  …  io 1\n  r2:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n    r2:c20 from_csv(path: pathlib.PosixPath) -> list[36 dict]  fetch.py:24  …  io 1\n    r2:c21 parse_rows(rows: list[36 dict]) -> list[36 parse.Order]  parse.py:45  …  calls below: 72\n  r2:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 60  logs 6  [swallowed 6x validate.SkuFormatError: r2:e1]  calls below: 66\n    r2:c131 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c135 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c136 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c140 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c141 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c145 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c146 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c150 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c151 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c155 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c156 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c160 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c161 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r2:c163 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c167 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c168 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c172 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c173 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c177 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c178 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r2:c182 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 2\n    r2:c183 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r2:c185 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n... 43 of the 66 calls directly below r2:c130 are not shown (23 check_order, 20 apply_order; 4 raised): --offset 23\nnext: ormaos exceptions r2:e1 | ormaos tree r2:c130 --offset 23 | ormaos tree r2:c21 | ormaos tree r2:c1 | ormaos exceptions r2:c16",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos tree r2:c130 --offset 23",
+        "ormaos tree r2:c21",
+        "ormaos tree r2:c1",
+        "ormaos exceptions r2:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n34",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c130",
+       "out": "r2:c130 sync_orders and the calls below it: 6 exceptions (6 swallowed, 0 uncaught)\nr2:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e2 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e3 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e4 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e5 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr2:e6 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nnext: ormaos exceptions r2:e1 | ormaos exceptions r2:e2 | ormaos tree r2:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e1",
+        "ormaos exceptions r2:e2",
+        "ormaos tree r2:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n35",
+     "steps": [
+      {
+       "cmd": "ormaos io r2",
+       "out": "r2: 62 io events (sqlite 61, file 1)\n  1x sqlite connect data/inventory.db  at inventory.py:47 in connect  [r2:i1]\n  1x file open data/orders.csv (read)  at fetch.py:26 in from_csv  [r2:i2]\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r2:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r2:i4]\nnext: ormaos io r2:i1 | ormaos io r2:i2 | ormaos io r2:c18 | ormaos exceptions r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i1",
+        "ormaos io r2:i2",
+        "ormaos io r2:c18",
+        "ormaos exceptions r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n36",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:i3",
+       "out": "r2:i3 sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"\n  caused at   inventory.py:87 in apply_order  [r2:c135]\n  inside      r2:c1 <module> > r2:c16 main > r2:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r2:c135 | ormaos tree r2:c135 | ormaos io r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:c135",
+        "ormaos tree r2:c135",
+        "ormaos io r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n37",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2",
+       "out": "r2: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\n  1x INFO order_sync \"reading orders from %s\"  dropped by the level  at job.py:44 in load_orders  [r2:l1]\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r2:l2]\n  1x INFO order_sync \"%d orders read, %d applied in this run\"  dropped by the level  at job.py:80 in main  [r2:l3]\nnext: ormaos logs r2:l1 | ormaos logs r2:l2 | ormaos tree r2:c19 | ormaos exceptions r2",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l1",
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c19",
+        "ormaos exceptions r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n38",
+     "steps": [
+      {
+       "cmd": "ormaos io r1",
+       "out": "r1: 182 io events (sqlite 181, file 1)\n  1x sqlite connect data/inventory.db  at inventory.py:47 in connect  [r1:i1]\n  1x file open data/orders.csv (read)  at fetch.py:26 in from_csv  [r1:i2]\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r1:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r1:i4]\n  30x sqlite BEGIN  at inventory.py:101 in apply_order  [r1:i5]\n  30x sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\"  at inventory.py:101 in apply_order  [r1:i6]\n  30x sqlite \"INSERT INTO applied_orders (order_id, sku, quantity, applied_at) VALU...\"  at inventory.py:105 in apply_order  [r1:i7]\n  30x sqlite COMMIT  at inventory.py:100 in apply_order  [r1:i8]\nnext: ormaos io r1:i1 | ormaos io r1:i2 | ormaos io r1:c18 | ormaos exceptions r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i1",
+        "ormaos io r1:i2",
+        "ormaos io r1:c18",
+        "ormaos exceptions r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n39",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i3",
+       "out": "r1:i3 sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"\n  caused at   inventory.py:87 in apply_order  [r1:c135]\n  inside      r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r1:c135 | ormaos tree r1:c135 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c135",
+        "ormaos tree r1:c135",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n40",
+     "steps": [
+      {
+       "cmd": "ormaos logs r1",
+       "out": "r1: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\n  1x INFO order_sync \"reading orders from %s\"  dropped by the level  at job.py:44 in load_orders  [r1:l1]\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r1:l2]\n  1x INFO order_sync \"%d orders read, %d applied in this run\"  dropped by the level  at job.py:80 in main  [r1:l3]\nnext: ormaos logs r1:l1 | ormaos logs r1:l2 | ormaos tree r1:c19 | ormaos exceptions r1",
+       "exit": 0,
+       "next": [
+        "ormaos logs r1:l1",
+        "ormaos logs r1:l2",
+        "ormaos tree r1:c19",
+        "ormaos exceptions r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n41",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c136",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c130 sync_orders > r1:c135 apply_order\nr1:c136 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\nnext: ormaos tree r1:c135 | ormaos exceptions r1:c136",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c135",
+        "ormaos exceptions r1:c136"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n42",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i5",
+       "out": "r1:i5 sqlite BEGIN\n  caused at   inventory.py:101 in apply_order  [r1:c135]\n  inside      r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r1:c135 | ormaos tree r1:c135 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c135",
+        "ormaos tree r1:c135",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n43",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i6",
+       "out": "r1:i6 sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\"\n  caused at   inventory.py:101 in apply_order  [r1:c135]\n  inside      r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r1:c135 | ormaos tree r1:c135 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c135",
+        "ormaos tree r1:c135",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n44",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c130 --offset 10",
+       "out": "inside: r1:c1 <module> > r1:c16 main\nr1:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 180  logs 6  [swallowed 6x validate.SkuFormatError: r1:e1]  calls below: 66\n  r1:c161 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c162 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c163 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c164 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c165 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c166 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c167 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r1:c168 check_sku(sku: str[8]) -> raised  validate.py:22  …\n  r1:c169 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c170 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c171 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c172 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c173 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c174 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c175 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c176 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c177 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c178 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c179 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c180 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c181 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c182 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c183 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n    r1:c184 check_unit(unit: str[4]) -> NoneType  validate.py:42  …\n  r1:c185 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c186 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\n  r1:c187 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c188 check_sku(sku: str[8]) -> NoneType  validate.py:22  …\n    r1:c189 check_quantity(quantity: int) -> NoneType  validate.py:27  …\n... 46 of the 66 calls directly below r1:c130 are not shown (25 check_order, 21 apply_order; 5 raised): --offset 20\n... 1 of the 3 calls directly below r1:c187 are not shown (1 check_unit): --offset 2\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c130 --offset 20 | ormaos tree r1:c187 --offset 2 | ormaos tree r1:c16 | ormaos exceptions r1:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c130 --offset 20",
+        "ormaos tree r1:c187 --offset 2",
+        "ormaos tree r1:c16",
+        "ormaos exceptions r1:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n45",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c159 --offset 0",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\nr1:c159 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n  r1:c160 to_units(quantity: int, unit: str[4], pack_size: int) -> int  inventory.py:71  …\nnext: ormaos tree r1:c130 | ormaos exceptions r1:c159",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c130",
+        "ormaos exceptions r1:c159"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n46",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c16",
+       "out": "inside: r1:c1 <module>\nr1:c16 main(argv: NoneType) -> int  job.py:63  …  io 182  logs 8  calls below: 4\n  r1:c17 configure_logging() -> NoneType  job.py:28  …\n  r1:c18 connect(db_path: pathlib.PosixPath) -> sqlite3.Connection  inventory.py:44  …  io 1\n  r1:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[36 parse.Order]  job.py:37  …  io 1  logs 1  calls below: 2\n    r1:c20 from_csv(path: pathlib.PosixPath) -> list[36 dict]  fetch.py:24  …  io 1\n    r1:c21 parse_rows(rows: list[36 dict]) -> list[36 parse.Order]  parse.py:45  …  calls below: 72\n  r1:c130 sync_orders(conn: sqlite3.Connection, orders: list[36 parse.Order]) -> int  job.py:49  …  io 180  logs 6  [swallowed 6x validate.SkuFormatError: r1:e1]  calls below: 66\n    r1:c131 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c135 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c137 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c141 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c143 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c147 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c149 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c153 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c155 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c159 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c161 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c165 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c167 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r1:c169 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c173 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c175 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c179 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c181 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c185 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c187 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n    r1:c191 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  …  io 6  calls below: 1\n    r1:c193 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n    r1:c195 check_order(order: parse.Order) -> NoneType  validate.py:47  …  calls below: 3\n... 43 of the 66 calls directly below r1:c130 are not shown (23 check_order, 20 apply_order; 4 raised): --offset 23\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c130 --offset 23 | ormaos tree r1:c21 | ormaos tree r1:c1 | ormaos exceptions r1:c16",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c130 --offset 23",
+        "ormaos tree r1:c21",
+        "ormaos tree r1:c1",
+        "ormaos exceptions r1:c16"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n47",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c130",
+       "out": "r1:c130 sync_orders and the calls below it: 6 exceptions (6 swallowed, 0 uncaught)\nr1:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e2 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e3 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e4 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e5 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nr1:e6 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nnext: ormaos exceptions r1:e1 | ormaos exceptions r1:e2 | ormaos tree r1:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos exceptions r1:e2",
+        "ormaos tree r1:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n48",
+     "steps": [
+      {
+       "cmd": "ormaos logs r1:l2",
+       "out": "r1:l2 WARNING order_sync \"order %s skipped: %s\"  dropped by the level\n  6 times in a row, at the same line\n  asked at    job.py:58 in sync_orders  [r1:c130]\n  inside      r1:c1 <module> > r1:c16 main\n  outcome     dropped: the level of the logger did not let it through\n  arguments   2, not recorded\nnext: ormaos logs r1:c130 | ormaos tree r1:c130 | ormaos logs r1",
+       "exit": 0,
+       "next": [
+        "ormaos logs r1:c130",
+        "ormaos tree r1:c130",
+        "ormaos logs r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n49",
+     "steps": [
+      {
+       "cmd": "ormaos logs r1:c16",
+       "out": "r1:c16 main and the calls below it: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\n  1x INFO order_sync \"reading orders from %s\"  dropped by the level  at job.py:44 in load_orders  [r1:l1]\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r1:l2]\n  1x INFO order_sync \"%d orders read, %d applied in this run\"  dropped by the level  at job.py:80 in main  [r1:l3]\nnext: ormaos logs r1:l1 | ormaos logs r1:l2 | ormaos tree r1:c16 | ormaos logs r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos logs r1:l1",
+        "ormaos logs r1:l2",
+        "ormaos tree r1:c16",
+        "ormaos logs r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n50",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i4",
+       "out": "r1:i4 sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"\n  caused at   inventory.py:92 in apply_order  [r1:c135]\n  inside      r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r1:c135 | ormaos tree r1:c135 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c135",
+        "ormaos tree r1:c135",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n51",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:c16",
+       "out": "r1:c16 main and the calls below it: 182 io events (sqlite 181, file 1)\n  1x sqlite connect data/inventory.db  at inventory.py:47 in connect  [r1:i1]\n  1x file open data/orders.csv (read)  at fetch.py:26 in from_csv  [r1:i2]\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r1:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r1:i4]\n  30x sqlite BEGIN  at inventory.py:101 in apply_order  [r1:i5]\n  30x sqlite \"UPDATE stock SET on_hand = on_hand - ? WHERE sku = ?\"  at inventory.py:101 in apply_order  [r1:i6]\n  30x sqlite \"INSERT INTO applied_orders (order_id, sku, quantity, applied_at) VALU...\"  at inventory.py:105 in apply_order  [r1:i7]\n  30x sqlite COMMIT  at inventory.py:100 in apply_order  [r1:i8]\ncalls directly below: 1 configure_logging (no io), 1 connect (1 io), 1 load_orders (1 io), 1 sync_orders (180 io)\nnext: ormaos io r1:i1 | ormaos io r1:i2 | ormaos tree r1:c16 | ormaos io r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i1",
+        "ormaos io r1:i2",
+        "ormaos tree r1:c16",
+        "ormaos io r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n52",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c167",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c130 sync_orders\nr1:c167 check_order(order: parse.Order) -> raised  validate.py:47  …  calls below: 1\n  r1:c168 check_sku(sku: str[8]) -> raised  validate.py:22  …\nnext: ormaos tree r1:c130 | ormaos exceptions r1:c167",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c130",
+        "ormaos exceptions r1:c167"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n53",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c168",
+       "out": "r1:c168 check_sku and the calls below it: 1 exception (1 swallowed, 0 uncaught)\nr1:e1 swallowed validate.SkuFormatError  raised at validate.py:24  handled at job.py:57 in sync_orders\nnext: ormaos exceptions r1:e1 | ormaos tree r1:c130",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e1",
+        "ormaos tree r1:c130"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n54",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c194",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c130 sync_orders > r1:c193 check_order\nr1:c194 check_sku(sku: str[9]) -> raised  validate.py:22  …\nnext: ormaos tree r1:c193 | ormaos exceptions r1:c194",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c193",
+        "ormaos exceptions r1:c194"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n55",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c21 --offset 27",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c19 load_orders\nr1:c21 parse_rows(rows: list[36 dict]) -> list[36 parse.Order]  parse.py:45  …  calls below: 72\n  r1:c76 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c77 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c78 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c79 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c80 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c81 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c82 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c83 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c84 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c85 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c86 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c87 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c88 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c89 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c90 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c91 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c92 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n    r1:c93 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\n  r1:c94 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c95 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c96 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c97 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c98 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c99 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c100 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c101 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c102 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c103 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n  r1:c104 parse_rows.<locals>.<lambda>(order: parse.Order) -> tuple[2]  parse.py:48  …\n... 25 of the 72 calls directly below r1:c21 are not shown (25 parse_rows.<locals>.<lambda>): --offset 47\nnext: ormaos tree r1:c21 --offset 47 | ormaos tree r1:c19 | ormaos exceptions r1:c21",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c21 --offset 47",
+        "ormaos tree r1:c19",
+        "ormaos exceptions r1:c21"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n56",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c22",
+       "out": "inside: r1:c1 <module> > r1:c16 main > r1:c19 load_orders > r1:c21 parse_rows\nr1:c22 parse_row(row: dict[5]) -> parse.Order  parse.py:25  …  calls below: 1\n  r1:c23 __create_fn__.<locals>.__init__(self: parse.Order, order_id: str[8], placed_at: datetime.datetime, sku: str[8], ...) -> NoneType  <string>:2  …\nnext: ormaos tree r1:c21 | ormaos exceptions r1:c22",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c21",
+        "ormaos exceptions r1:c22"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n57",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c19",
+       "out": "r1:c19 load_orders and the calls below it: 0 exceptions (0 swallowed, 0 uncaught)\nnext: ormaos tree r1:c19",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c19"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n58",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:l2",
+       "out": "r2:l2 WARNING order_sync \"order %s skipped: %s\"  dropped by the level\n  6 times in a row, at the same line\n  asked at    job.py:58 in sync_orders  [r2:c130]\n  inside      r2:c1 <module> > r2:c16 main\n  outcome     dropped: the level of the logger did not let it through\n  arguments   2, not recorded\nnext: ormaos logs r2:c130 | ormaos tree r2:c130 | ormaos logs r2",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:c130",
+        "ormaos tree r2:c130",
+        "ormaos logs r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n59",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:c16",
+       "out": "r2:c16 main and the calls below it: 8 logging records (WARNING 6, INFO 2), 8 dropped by the level\n  1x INFO order_sync \"reading orders from %s\"  dropped by the level  at job.py:44 in load_orders  [r2:l1]\n  6x WARNING order_sync \"order %s skipped: %s\"  dropped by the level  at job.py:58 in sync_orders  [r2:l2]\n  1x INFO order_sync \"%d orders read, %d applied in this run\"  dropped by the level  at job.py:80 in main  [r2:l3]\nnext: ormaos logs r2:l1 | ormaos logs r2:l2 | ormaos tree r2:c16 | ormaos logs r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l1",
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c16",
+        "ormaos logs r2:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n60",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:i4",
+       "out": "r2:i4 sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"\n  caused at   inventory.py:92 in apply_order  [r2:c135]\n  inside      r2:c1 <module> > r2:c16 main > r2:c130 sync_orders\n  database    data/inventory.db\n  parameters  not recorded; literals are shown as ?\nnext: ormaos io r2:c135 | ormaos tree r2:c135 | ormaos io r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:c135",
+        "ormaos tree r2:c135",
+        "ormaos io r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n61",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:c16",
+       "out": "r2:c16 main and the calls below it: 62 io events (sqlite 61, file 1)\n  1x sqlite connect data/inventory.db  at inventory.py:47 in connect  [r2:i1]\n  1x file open data/orders.csv (read)  at fetch.py:26 in from_csv  [r2:i2]\n  30x sqlite \"SELECT on_hand, pack_size FROM stock WHERE sku = ?\"  at inventory.py:87 in apply_order  [r2:i3]\n  30x sqlite \"SELECT ? FROM applied_orders WHERE order_id = ?\"  at inventory.py:92 in apply_order  [r2:i4]\ncalls directly below: 1 configure_logging (no io), 1 connect (1 io), 1 load_orders (1 io), 1 sync_orders (60 io)\nnext: ormaos io r2:i1 | ormaos io r2:i2 | ormaos tree r2:c16 | ormaos io r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i1",
+        "ormaos io r2:i2",
+        "ormaos tree r2:c16",
+        "ormaos io r2:c1"
+       ]
+      }
+     ]
+    }
+   ],
+   "index": {
+    "ormaos run --path job.py:sync_orders -- python job.py": "n1",
+    "ormaos path r2:e1": "n2",
+    "ormaos list": "n3",
+    "ormaos exceptions r1:e1": "n4",
+    "ormaos tree r1:c1": "n5",
+    "ormaos exceptions r2:e1": "n6",
+    "ormaos tree r2:c1": "n7",
+    "ormaos path r2:c130 --offset 61": "n8",
+    "ormaos tree r2:c161": "n9",
+    "ormaos tree r2:c130": "n10",
+    "ormaos show r2": "n11",
+    "ormaos show r1": "n12",
+    "ormaos diff r1 r2": "n13",
+    "ormaos tree r1:c130": "n14",
+    "ormaos logs r1:c130": "n15",
+    "ormaos io r1:c130": "n16",
+    "ormaos tree r1:c168": "n17",
+    "ormaos exceptions r1:e2": "n18",
+    "ormaos tree r1:c19": "n19",
+    "ormaos exceptions r1:c1": "n20",
+    "ormaos logs r2:c130": "n21",
+    "ormaos io r2:c130": "n22",
+    "ormaos tree r2:c162": "n23",
+    "ormaos tree r2:c19": "n24",
+    "ormaos exceptions r2:c1": "n25",
+    "ormaos exceptions r2:e2": "n26",
+    "ormaos exceptions r2:e3": "n27",
+    "ormaos path r2:c130 --offset 101": "n28",
+    "ormaos tree r2:c183": "n29",
+    "ormaos exceptions r2:c161": "n30",
+    "ormaos tree r2:c130 --offset 11": "n31",
+    "ormaos path r2:c130": "n32",
+    "ormaos tree r2:c16": "n33",
+    "ormaos exceptions r2:c130": "n34",
+    "ormaos io r2": "n35",
+    "ormaos io r2:i3": "n36",
+    "ormaos logs r2": "n37",
+    "ormaos io r1": "n38",
+    "ormaos io r1:i3": "n39",
+    "ormaos logs r1": "n40",
+    "ormaos tree r1:c136": "n41",
+    "ormaos io r1:i5": "n42",
+    "ormaos io r1:i6": "n43",
+    "ormaos tree r1:c130 --offset 10": "n44",
+    "ormaos tree r1:c159 --offset 0": "n45",
+    "ormaos tree r1:c16": "n46",
+    "ormaos exceptions r1:c130": "n47",
+    "ormaos logs r1:l2": "n48",
+    "ormaos logs r1:c16": "n49",
+    "ormaos io r1:i4": "n50",
+    "ormaos io r1:c16": "n51",
+    "ormaos tree r1:c167": "n52",
+    "ormaos exceptions r1:c168": "n53",
+    "ormaos tree r1:c194": "n54",
+    "ormaos tree r1:c21 --offset 27": "n55",
+    "ormaos tree r1:c22": "n56",
+    "ormaos exceptions r1:c19": "n57",
+    "ormaos logs r2:l2": "n58",
+    "ormaos logs r2:c16": "n59",
+    "ormaos io r2:i4": "n60",
+    "ormaos io r2:c16": "n61"
+   },
+   "also": [
+    "n1",
+    "n2",
+    "n3"
+   ],
+   "left": [
+    "ormaos exceptions r1",
+    "ormaos exceptions r1:c136",
+    "ormaos exceptions r1:c159",
+    "ormaos exceptions r1:c16",
+    "ormaos exceptions r1:c167",
+    "ormaos exceptions r1:c194",
+    "ormaos exceptions r1:c21",
+    "ormaos exceptions r1:c22",
+    "ormaos exceptions r2",
+    "ormaos exceptions r2:c16",
+    "ormaos exceptions r2:c162",
+    "ormaos exceptions r2:c183",
+    "ormaos exceptions r2:c19",
+    "ormaos exceptions r2:e4",
+    "ormaos io r1:c1",
+    "ormaos io r1:c135",
+    "ormaos io r1:c18",
+    "ormaos io r1:i1",
+    "ormaos io r1:i2",
+    "ormaos io r2:c1",
+    "ormaos io r2:c135",
+    "ormaos io r2:c18",
+    "ormaos io r2:i1",
+    "ormaos io r2:i2",
+    "ormaos logs r1:c1",
+    "ormaos logs r1:l1",
+    "ormaos logs r2:c1",
+    "ormaos logs r2:l1",
+    "ormaos path r2:c130 --offset 141",
+    "ormaos path r2:c130 --offset 40",
+    "ormaos path r2:e2",
+    "ormaos path r2:e3",
+    "ormaos tree r1:c130 --offset 20",
+    "ormaos tree r1:c130 --offset 23",
+    "ormaos tree r1:c135",
+    "ormaos tree r1:c187 --offset 2",
+    "ormaos tree r1:c193",
+    "ormaos tree r1:c21",
+    "ormaos tree r1:c21 --offset 47",
+    "ormaos tree r2:c130 --offset 23",
+    "ormaos tree r2:c135",
+    "ormaos tree r2:c184",
+    "ormaos tree r2:c201",
+    "ormaos tree r2:c21",
+    "ormaos tree r2:c21 --offset 27",
+    "ormaos tree r2:c22",
+    "ormaos tree r2:c222"
+   ],
+   "facts": {
+    "reset": "inventory: 8 items loaded into data/inventory.db\nreset: data/orders.csv restored",
+    "second": "ormaos run --path job.py:sync_orders -- python job.py"
+   }
+  },
+  {
+   "id": "freight-quote",
+   "tab": "freight-quote",
+   "what": "two nights",
+   "nodes": [
+    {
+     "id": "start",
+     "steps": [
+      {
+       "cmd": "ormaos run -- python job.py",
+       "out": "quotes finished: OK\normaos: r1 exit 0 in …: 1 Python process, 362 calls, 3 exceptions (0 swallowed, 2 StopIteration taken by the interpreter), 137 io\normaos: not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`) (+2 more)\normaos: saved in .ormaos/r1, next: ormaos tree r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c1"
+       ]
+      },
+      {
+       "cmd": "ormaos run -- python job.py",
+       "out": "quotes finished: OK\normaos: r2 exit 0 in …: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 2 StopIteration taken by the interpreter), 103 io\normaos: swallowed 17x urllib.error.HTTPError at job.py:43, raised at /usr/lib/python3.14/urllib/request.py:611 [r2:e3]\normaos: not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`) (+2 more)\normaos: saved in .ormaos/r2, next: ormaos exceptions r2:e3 | ormaos tree r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r2:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n1",
+     "steps": [
+      {
+       "cmd": "ormaos diff r1 r2",
+       "out": "r1 -> r2, matched by place in the code and order, not by address\n  r1: exit 0, 362 calls, 3 exceptions, 137 io events, 2 logging records\n  r2: exit 0, 430 calls, 20 exceptions, 103 io events, 19 logging records\ncalls: 6 of 33 places differ\n  rate at carrier.py:27: 26 calls in both; none in r1, 17 in r2; call 10 returned in r1 and raised in r2  [r1:c176 r2:c176]\n  Shipment.lane at shipments.py:25: 52 calls in r1, 86 in r2  [r1:c78 r2:c78]\n  Shipment.chargeable_kg at shipments.py:30: 52 calls in r1, 69 in r2  [r1:c79 r2:c79]\n  tariff_price at carrier.py:42: 26 calls in r1, 9 in r2  [r1:c81 r2:c81]\n  _handler_for.<locals>.RatesHandler.log_message at carrier.py:84: 26 calls in r1, 43 in r2  [r1:c82 r2:c82]\n  rate at ratecard.py:25: none in r1, 17 in r2  [r2:c182]\nexceptions: 1 of 3 groups differ\n  swallowed urllib.error.HTTPError, raised at /usr/lib/python3.14/urllib/request.py:611, handled at job.py:43: none in r1, 17 in r2  [r2:e3]\nio: 4 of 13 groups differ\n  http GET http://127.0.0.1/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate: 26 in r1, 9 in r2  [r1:i4 r2:i4]\n  file open data/carrier.json (write)  at carrier.py:69 in _handler_for.<locals>.RatesHandler.do_GET: 26 in r1, 9 in r2  [r1:i7 r2:i7]\n  file write data/carrier.json  at carrier.py:70 in _handler_for.<locals>.RatesHandler.do_GET: 26 in r1, 9 in r2  [r1:i8 r2:i8]\n  http GET http://127.0.0.1/v1/rates?(not recorded) -> 429  at carrier.py:37 in rate: none in r1, 17 in r2  [r2:i41]\nlogs: 1 of 3 groups differ\n  WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level  at job.py:44 in price: none in r1, 17 in r2  [r2:l2]\ndata: the same in both (0 places)\nnot compared: values, shapes of arguments and results, durations, cpu and memory, the lines of `path`, which process or thread an event was in, the versions of the code\nnext: ormaos exceptions r2:e3 | ormaos tree r1:c176 | ormaos io r1:i4 | ormaos logs r2:l2 | ormaos tree r2:c176",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r1:c176",
+        "ormaos io r1:i4",
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c176"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n2",
+     "steps": [
+      {
+       "cmd": "ormaos list",
+       "out": "2 recordings in .ormaos, newest first\nr2  …  complete  exit 0  …  1 process, 430 calls, 20 exceptions (17 swallowed), 103 io  python job.py\nr1  …  complete  exit 0  …  1 process, 362 calls, 3 exceptions (0 swallowed), 137 io  python job.py\nnext: ormaos show r2 | ormaos show r1 | ormaos diff r1 r2",
+       "exit": 0,
+       "next": [
+        "ormaos show r2",
+        "ormaos show r1",
+        "ormaos diff r1 r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n3",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c1",
+       "out": "r1:c1 <module>() -> raised  job.py:1  …  io 58  logs 2  calls below: 5\n  r1:c2 <module>() -> NoneType  carrier.py:1  …\n  r1:c3 <module>() -> NoneType  quotes.py:1  …  calls below: 4\n    r1:c4 Quote() -> NoneType  quotes.py:32  …\n    r1:c5 Quote.__annotate__(format: int) -> dict[6]  quotes.py:32  …\n    r1:c6 <module>() -> NoneType  <string>:1  …\n    r1:c7 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r1:c8 <module>() -> NoneType  ratecard.py:1  …  calls below: 1\n    r1:c9 UnknownLaneError() -> NoneType  ratecard.py:12  …\n  r1:c10 <module>() -> NoneType  shipments.py:1  …  calls below: 4\n    r1:c11 Shipment() -> NoneType  shipments.py:14  …\n    r1:c12 Shipment.__annotate__(format: int) -> dict[8]  shipments.py:14  …\n    r1:c13 <module>() -> NoneType  <string>:1  …\n    r1:c14 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r1:c15 main(argv: NoneType) -> int  job.py:57  …  io 58  logs 2  calls below: 7\n    r1:c16 configure_logging() -> NoneType  job.py:30  …\n    r1:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n    r1:c70 load(path: pathlib.PosixPath) -> dict[15]  ratecard.py:16  …  io 1\n    r1:c71 connect(db_path: pathlib.PosixPath, create: bool) -> sqlite3.Connection  quotes.py:48  …  io 1\n    r1:c72 local_api(state_path: pathlib.PosixPath) -> NoneType  carrier.py:90  …  calls below: 1\n    r1:c75 quote_all(base_url: str[22], card: dict[15], todo: list[26 shipments.Shipment]) -> list[26 quotes.Quote]  job.py:48  …  io 26  calls below: 52\n    r1:c362 replace_all(conn: sqlite3.Connection, rows: list[26 quotes.Quote]) -> NoneType  quotes.py:61  …  io 29\nnext: ormaos tree r1:c17 | ormaos exceptions r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c17",
+        "ormaos exceptions r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n4",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:e3",
+       "out": "r2:e3 urllib.error.HTTPError: swallowed\n  raised at   /usr/lib/python3.14/urllib/request.py:611 in HTTPDefaultErrorHandler.http_error_default  [r2:c176]  (not your code; first seen at carrier.py:37 in rate)\n  left calls   rate [r2:c176]\n  handled at  job.py:43 in price  [r2:c175]  and not raised again\n  message     not recorded; args: tuple[0]\n  logs        1 logging record in the call that handled it and below (1 dropped by the level)  [r2:l2]\n  same type, same handler: 17 in all: r2:e3 r2:e4 r2:e5 r2:e6 r2:e7 ...\nnext: ormaos tree r2:c175 | ormaos logs r2:c175 | ormaos io r2:c175 | ormaos tree r2:c176 | ormaos exceptions r2:e4",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c175",
+        "ormaos logs r2:c175",
+        "ormaos io r2:c175",
+        "ormaos tree r2:c176",
+        "ormaos exceptions r2:e4"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n5",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c1",
+       "out": "r2:c1 <module>() -> raised  job.py:1  …  io 58  logs 19  calls below: 5\n  r2:c2 <module>() -> NoneType  carrier.py:1  …\n  r2:c3 <module>() -> NoneType  quotes.py:1  …  calls below: 4\n    r2:c4 Quote() -> NoneType  quotes.py:32  …\n    r2:c5 Quote.__annotate__(format: int) -> dict[6]  quotes.py:32  …\n    r2:c6 <module>() -> NoneType  <string>:1  …\n    r2:c7 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r2:c8 <module>() -> NoneType  ratecard.py:1  …  calls below: 1\n    r2:c9 UnknownLaneError() -> NoneType  ratecard.py:12  …\n  r2:c10 <module>() -> NoneType  shipments.py:1  …  calls below: 4\n    r2:c11 Shipment() -> NoneType  shipments.py:14  …\n    r2:c12 Shipment.__annotate__(format: int) -> dict[8]  shipments.py:14  …\n    r2:c13 <module>() -> NoneType  <string>:1  …\n    r2:c14 __create_fn__(__dataclass_HAS_DEFAULT_FACTORY__: dataclasses._HAS_DEFAULT_FACTORY_CLASS, ...) -> tuple[6 function]  <string>:1  …\n  r2:c15 main(argv: NoneType) -> int  job.py:57  …  io 58  logs 19  calls below: 7\n    r2:c16 configure_logging() -> NoneType  job.py:30  …\n    r2:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n    r2:c70 load(path: pathlib.PosixPath) -> dict[15]  ratecard.py:16  …  io 1\n    r2:c71 connect(db_path: pathlib.PosixPath, create: bool) -> sqlite3.Connection  quotes.py:48  …  io 1\n    r2:c72 local_api(state_path: pathlib.PosixPath) -> NoneType  carrier.py:90  …  calls below: 1\n    r2:c75 quote_all(base_url: str[22], card: dict[15], todo: list[26 shipments.Shipment]) -> list[26 quotes.Quote]  job.py:48  …  io 26  logs 17  calls below: 52\n    r2:c430 replace_all(conn: sqlite3.Connection, rows: list[26 quotes.Quote]) -> NoneType  quotes.py:61  …  io 29\nnext: ormaos tree r2:c17 | ormaos exceptions r2:c1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c17",
+        "ormaos exceptions r2:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n6",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c176",
+       "out": "inside: r1:c1 <module> > r1:c15 main > r1:c75 quote_all > r1:c175 price\nr1:c176 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c177 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n  r1:c178 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r1:c175 | ormaos exceptions r1:c176",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c175",
+        "ormaos exceptions r1:c176"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n7",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i4",
+       "out": "r1:i4 http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200\n  caused at   carrier.py:37 in rate  [r1:c77]\n  inside      r1:c1 <module> > r1:c15 main > r1:c75 quote_all > r1:c76 price\n  took        …\nnext: ormaos io r1:c77 | ormaos tree r1:c77 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c77",
+        "ormaos tree r1:c77",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n8",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:l2",
+       "out": "r2:l2 WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level\n  asked at    job.py:44 in price  [r2:c175]\n  inside      r2:c1 <module> > r2:c15 main > r2:c75 quote_all\n  outcome     dropped: the level of the logger did not let it through\n  arguments   2, not recorded\nnext: ormaos logs r2:c175 | ormaos tree r2:c175 | ormaos logs r2",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:c175",
+        "ormaos tree r2:c175",
+        "ormaos logs r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n9",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c176",
+       "out": "inside: r2:c1 <module> > r2:c15 main > r2:c75 quote_all > r2:c175 price\nr2:c176 rate(base_url: str[22], shipment: shipments.Shipment) -> raised  carrier.py:27  …  io 1  calls below: 2\n  r2:c177 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n  r2:c178 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r2:c175 | ormaos exceptions r2:c176",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c175",
+        "ormaos exceptions r2:c176"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n10",
+     "steps": [
+      {
+       "cmd": "ormaos show r2",
+       "out": "r2 exit 0 in …: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nswallowed 17x urllib.error.HTTPError at job.py:43 in price, raised at /usr/lib/python3.14/urllib/request.py:611  [r2:e3]\nio: 103 events (file 47, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r2:i77]\nio: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429 from carrier.py:37  [r2:i41]\nio: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]\nio: 9x file write data/carrier.json from carrier.py:70  [r2:i8]\n... 1 more lines of code repeated io: ormaos io r2\nlogs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c1 | ormaos io r2 | ormaos io r2:i5 | ormaos logs r2",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r2:c1",
+        "ormaos io r2",
+        "ormaos io r2:i5",
+        "ormaos logs r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n11",
+     "steps": [
+      {
+       "cmd": "ormaos show r1",
+       "out": "r1 exit 0 in …: 1 Python process, 362 calls, 3 exceptions (0 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nio: 137 events (file 81, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]\nio: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]\nio: 26x file write data/carrier.json from carrier.py:70  [r1:i8]\nio: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200 from carrier.py:37  [r1:i4]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r1:i111]\nlogs: 2 logging records (INFO 2), 2 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos tree r1:c1 | ormaos io r1 | ormaos io r1:i5 | ormaos logs r1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c1",
+        "ormaos io r1",
+        "ormaos io r1:i5",
+        "ormaos logs r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n12",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c17",
+       "out": "inside: r1:c1 <module> > r1:c15 main\nr1:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n  r1:c18 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c19 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c20 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c21 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c22 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c23 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c24 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c25 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c26 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c27 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c28 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c29 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c30 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c31 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c32 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c33 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c34 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c35 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c36 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c37 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c38 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c39 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c40 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c41 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c42 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c43 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c44 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c45 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n... 11 of the 26 calls directly below r1:c17 are not shown (11 parse_row): --offset 15\n... 1 of the 1 calls directly below r1:c46 are not shown (1 __create_fn__.<locals>.__init__): --offset 0\nnext: ormaos tree r1:c17 --offset 15 | ormaos tree r1:c46 --offset 0 | ormaos tree r1:c15 | ormaos exceptions r1:c17",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c17 --offset 15",
+        "ormaos tree r1:c46 --offset 0",
+        "ormaos tree r1:c15",
+        "ormaos exceptions r1:c17"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n13",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c1",
+       "out": "r1:c1 <module> and the calls below it: 3 exceptions (0 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\nr1:e3 exit SystemExit  raised at job.py:84\n2x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r1:e1]\nnext: ormaos exceptions r1:e3",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e3"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n14",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c175",
+       "out": "inside: r2:c1 <module> > r2:c15 main > r2:c75 quote_all\nr2:c175 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  logs 1  [swallowed 1x urllib.error.HTTPError: r2:e3]  calls below: 2\n  r2:c176 rate(base_url: str[22], shipment: shipments.Shipment) -> raised  carrier.py:27  …  io 1  calls below: 2\n    r2:c177 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c178 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n  r2:c182 rate(card: dict[15], shipment: shipments.Shipment) -> int  ratecard.py:25  …  calls below: 3\n    r2:c183 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c184 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c185 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c75 | ormaos exceptions r2:c175",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r2:c75",
+        "ormaos exceptions r2:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n15",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:c175",
+       "out": "r2:c175 price and the calls below it: 1 logging record (WARNING 1), 1 dropped by the level\n  1x WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level  at job.py:44 in price  [r2:l2]\nnext: ormaos logs r2:l2 | ormaos tree r2:c175 | ormaos logs r2:c75",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c175",
+        "ormaos logs r2:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n16",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:c175",
+       "out": "r2:c175 price and the calls below it: 1 io event (http 1)\n  1x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429  at carrier.py:37 in rate  [r2:i41]\ncalls directly below: 2 rate (1 raised, 1 io)\nnext: ormaos io r2:i41 | ormaos tree r2:c175 | ormaos io r2:c75",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i41",
+        "ormaos tree r2:c175",
+        "ormaos io r2:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n17",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:e4",
+       "out": "r2:e4 urllib.error.HTTPError: swallowed\n  raised at   /usr/lib/python3.14/urllib/request.py:611 in HTTPDefaultErrorHandler.http_error_default  [r2:c191]  (not your code; first seen at carrier.py:37 in rate)\n  left calls   rate [r2:c191]\n  handled at  job.py:43 in price  [r2:c190]  and not raised again\n  message     not recorded; args: tuple[0]\n  logs        1 logging record in the call that handled it and below (1 dropped by the level)  [r2:l3]\n  same type, same handler: 17 in all: r2:e3 r2:e4 r2:e5 r2:e6 r2:e7 ...\nnext: ormaos tree r2:c190 | ormaos logs r2:c190 | ormaos io r2:c190 | ormaos tree r2:c191 | ormaos exceptions r2:e3",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c190",
+        "ormaos logs r2:c190",
+        "ormaos io r2:c190",
+        "ormaos tree r2:c191",
+        "ormaos exceptions r2:e3"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n18",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c17",
+       "out": "inside: r2:c1 <module> > r2:c15 main\nr2:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n  r2:c18 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c19 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c20 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c21 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c22 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c23 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c24 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c25 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c26 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c27 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c28 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c29 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c30 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c31 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c32 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c33 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c34 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c35 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c36 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c37 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c38 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c39 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c40 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c41 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c42 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c43 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c44 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c45 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n... 11 of the 26 calls directly below r2:c17 are not shown (11 parse_row): --offset 15\n... 1 of the 1 calls directly below r2:c46 are not shown (1 __create_fn__.<locals>.__init__): --offset 0\nnext: ormaos tree r2:c17 --offset 15 | ormaos tree r2:c46 --offset 0 | ormaos tree r2:c15 | ormaos exceptions r2:c17",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c17 --offset 15",
+        "ormaos tree r2:c46 --offset 0",
+        "ormaos tree r2:c15",
+        "ormaos exceptions r2:c17"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n19",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c1",
+       "out": "r2:c1 <module> and the calls below it: 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\nr2:e3 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e4 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e5 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e6 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e7 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e8 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e9 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e10 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e11 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e12 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e13 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e14 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e15 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e16 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e17 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e18 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e19 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e20 exit SystemExit  raised at job.py:84\n2x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r2:e1]\nnext: ormaos exceptions r2:e3 | ormaos exceptions r2:e4 | ormaos tree r2:c175",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos exceptions r2:e4",
+        "ormaos tree r2:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n20",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c175",
+       "out": "inside: r1:c1 <module> > r1:c15 main > r1:c75 quote_all\nr1:c175 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n  r1:c176 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n    r1:c177 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c178 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r1:c75 | ormaos exceptions r1:c175",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c75",
+        "ormaos exceptions r1:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n21",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c176",
+       "out": "r1:c176 rate and the calls below it: 0 exceptions (0 swallowed, 0 uncaught)\nnext: ormaos tree r1:c176",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c176"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n22",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:c77",
+       "out": "r1:c77 rate and the calls below it: 1 io event (http 1)\n  1x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate  [r1:i4]\ncalls directly below: 1 Shipment.lane (no io), 1 Shipment.chargeable_kg (no io)\nnext: ormaos io r1:i4 | ormaos tree r1:c77 | ormaos io r1:c76",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i4",
+        "ormaos tree r1:c77",
+        "ormaos io r1:c76"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n23",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c77",
+       "out": "inside: r1:c1 <module> > r1:c15 main > r1:c75 quote_all > r1:c76 price\nr1:c77 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c78 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n  r1:c79 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r1:c76 | ormaos exceptions r1:c77",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c76",
+        "ormaos exceptions r1:c77"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n24",
+     "steps": [
+      {
+       "cmd": "ormaos io r1",
+       "out": "r1: 137 io events (file 81, sqlite 30, http 26)\n  1x file open data/shipments.csv (read)  at shipments.py:58 in read  [r1:i1]\n  1x file open ratecard.csv (read)  at ratecard.py:18 in load  [r1:i2]\n  1x sqlite connect data/quotes.db  at quotes.py:55 in connect  [r1:i3]\n  26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate  [r1:i4]\n  26x file open data/carrier.json (read)  at carrier.py:62 in _handler_for.<locals>.RatesHandler.do_GET  [r1:i5]\n  1x file read data/carrier.json  at carrier.py:63 in _handler_for.<locals>.RatesHandler.do_GET  [r1:i6]\n  26x file open data/carrier.json (write)  at carrier.py:69 in _handler_for.<locals>.RatesHandler.do_GET  [r1:i7]\n  26x file write data/carrier.json  at carrier.py:70 in _handler_for.<locals>.RatesHandler.do_GET  [r1:i8]\n  1x sqlite BEGIN  at quotes.py:64 in replace_all  [r1:i109]\n  1x sqlite \"DELETE FROM quotes\"  at quotes.py:64 in replace_all  [r1:i110]\n  26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\"  at quotes.py:65 in replace_all  [r1:i111]\n  1x sqlite COMMIT  at quotes.py:63 in replace_all  [r1:i112]\nnext: ormaos io r1:i1 | ormaos io r1:i2 | ormaos io r1:c17 | ormaos exceptions r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i1",
+        "ormaos io r1:i2",
+        "ormaos io r1:c17",
+        "ormaos exceptions r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n25",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2",
+       "out": "r2: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level\n  1x INFO freight_quote \"asking %s for %d rates\"  dropped by the level  at job.py:74 in main  [r2:l1]\n  17x WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level  at job.py:44 in price  [r2:l2]\n  1x INFO freight_quote \"%d quotes written\"  dropped by the level  at job.py:78 in main  [r2:l19]\nnext: ormaos logs r2:l1 | ormaos logs r2:l2 | ormaos tree r2:c15 | ormaos exceptions r2",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l1",
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c15",
+        "ormaos exceptions r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n26",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c176",
+       "out": "r2:c176 rate and the calls below it: 1 exception (1 swallowed, 0 uncaught)\nr2:e3 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c175",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r2:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n27",
+     "steps": [
+      {
+       "cmd": "ormaos io r2",
+       "out": "r2: 103 io events (file 47, sqlite 30, http 26)\n  1x file open data/shipments.csv (read)  at shipments.py:58 in read  [r2:i1]\n  1x file open ratecard.csv (read)  at ratecard.py:18 in load  [r2:i2]\n  1x sqlite connect data/quotes.db  at quotes.py:55 in connect  [r2:i3]\n  9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate  [r2:i4]\n  26x file open data/carrier.json (read)  at carrier.py:62 in _handler_for.<locals>.RatesHandler.do_GET  [r2:i5]\n  1x file read data/carrier.json  at carrier.py:63 in _handler_for.<locals>.RatesHandler.do_GET  [r2:i6]\n  9x file open data/carrier.json (write)  at carrier.py:69 in _handler_for.<locals>.RatesHandler.do_GET  [r2:i7]\n  9x file write data/carrier.json  at carrier.py:70 in _handler_for.<locals>.RatesHandler.do_GET  [r2:i8]\n  17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429  at carrier.py:37 in rate  [r2:i41]\n  1x sqlite BEGIN  at quotes.py:64 in replace_all  [r2:i75]\n  1x sqlite \"DELETE FROM quotes\"  at quotes.py:64 in replace_all  [r2:i76]\n  26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\"  at quotes.py:65 in replace_all  [r2:i77]\n  1x sqlite COMMIT  at quotes.py:63 in replace_all  [r2:i78]\nnext: ormaos io r2:i1 | ormaos io r2:i2 | ormaos io r2:c17 | ormaos exceptions r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i1",
+        "ormaos io r2:i2",
+        "ormaos io r2:c17",
+        "ormaos exceptions r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n28",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:i5",
+       "out": "r2:i5 file open data/carrier.json (read)\n  caused at   carrier.py:62 in _handler_for.<locals>.RatesHandler.do_GET  [r2:c80]\nnext: ormaos io r2:c80 | ormaos tree r2:c80 | ormaos io r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:c80",
+        "ormaos tree r2:c80",
+        "ormaos io r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n29",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i5",
+       "out": "r1:i5 file open data/carrier.json (read)\n  caused at   carrier.py:62 in _handler_for.<locals>.RatesHandler.do_GET  [r1:c80]\nnext: ormaos io r1:c80 | ormaos tree r1:c80 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c80",
+        "ormaos tree r1:c80",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n30",
+     "steps": [
+      {
+       "cmd": "ormaos logs r1",
+       "out": "r1: 2 logging records (INFO 2), 2 dropped by the level\n  1x INFO freight_quote \"asking %s for %d rates\"  dropped by the level  at job.py:74 in main  [r1:l1]\n  1x INFO freight_quote \"%d quotes written\"  dropped by the level  at job.py:78 in main  [r1:l2]\nnext: ormaos logs r1:l1 | ormaos logs r1:l2 | ormaos tree r1:c15 | ormaos exceptions r1",
+       "exit": 0,
+       "next": [
+        "ormaos logs r1:l1",
+        "ormaos logs r1:l2",
+        "ormaos tree r1:c15",
+        "ormaos exceptions r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n31",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c17 --offset 15",
+       "out": "inside: r1:c1 <module> > r1:c15 main\nr1:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n  r1:c48 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c49 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c50 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c51 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c52 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c53 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c54 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c55 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c56 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c57 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c58 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c59 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c60 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c61 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c62 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c63 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c64 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c65 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c66 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c67 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r1:c68 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c69 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\nnext: ormaos tree r1:c15 | ormaos exceptions r1:c17",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c15",
+        "ormaos exceptions r1:c17"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n32",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c46 --offset 0",
+       "out": "inside: r1:c1 <module> > r1:c15 main > r1:c17 read\nr1:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n  r1:c47 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\nnext: ormaos tree r1:c17 | ormaos exceptions r1:c46",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c17",
+        "ormaos exceptions r1:c46"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n33",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c15",
+       "out": "inside: r1:c1 <module>\nr1:c15 main(argv: NoneType) -> int  job.py:57  …  io 58  logs 2  calls below: 7\n  r1:c16 configure_logging() -> NoneType  job.py:30  …\n  r1:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n    r1:c18 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c20 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c22 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c24 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c26 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c28 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c30 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c32 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c34 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c36 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c38 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c40 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c42 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c44 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c48 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c50 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c52 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c54 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c56 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c58 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c60 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c62 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c64 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c66 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r1:c68 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n  r1:c70 load(path: pathlib.PosixPath) -> dict[15]  ratecard.py:16  …  io 1\n... 4 of the 7 calls directly below r1:c15 are not shown (1 connect, 1 local_api, 1 quote_all, 1 replace_all): --offset 3\nnext: ormaos tree r1:c15 --offset 3 | ormaos tree r1:c18 | ormaos tree r1:c1 | ormaos exceptions r1:c15",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c15 --offset 3",
+        "ormaos tree r1:c18",
+        "ormaos tree r1:c1",
+        "ormaos exceptions r1:c15"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n34",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c17",
+       "out": "r1:c17 read and the calls below it: 1 exception (0 swallowed, 0 uncaught, 1 StopIteration taken by the interpreter)\n1x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r1:e1]\nnext: (nothing)",
+       "exit": 0,
+       "next": []
+      }
+     ]
+    },
+    {
+     "id": "n35",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:e3",
+       "out": "r1:e3 SystemExit: exit\n  raised at   job.py:84 in <module>  [r1:c1]\n  left calls   <module> [r1:c1]\n  handled at  nowhere seen\n  message     not recorded; args: tuple[1 int]\nnext: ormaos tree r1:c1",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n36",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c75",
+       "out": "inside: r2:c1 <module> > r2:c15 main\nr2:c75 quote_all(base_url: str[22], card: dict[15], todo: list[26 shipments.Shipment]) -> list[26 quotes.Quote]  job.py:48  …  io 26  logs 17  calls below: 52\n  r2:c76 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r2:c77 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r2:c83 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r2:c84 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c85 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r2:c86 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r2:c87 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r2:c88 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r2:c94 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r2:c95 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c96 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r2:c97 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r2:c98 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r2:c99 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r2:c105 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r2:c106 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c107 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r2:c108 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r2:c109 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r2:c110 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r2:c116 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r2:c117 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c118 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r2:c119 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[7], ...) -> NoneType  <string>:2  …\n  r2:c120 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r2:c121 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r2:c127 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r2:c128 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c129 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n... 42 of the 52 calls directly below r2:c75 are not shown (21 price, 21 Quote.of): --offset 10\n... 1 of the 3 calls directly below r2:c127 are not shown (1 __create_fn__.<locals>.__init__): --offset 2\nnext: ormaos tree r2:c75 --offset 10 | ormaos tree r2:c127 --offset 2 | ormaos tree r2:c77 | ormaos tree r2:c15 | ormaos exceptions r2:c75",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c75 --offset 10",
+        "ormaos tree r2:c127 --offset 2",
+        "ormaos tree r2:c77",
+        "ormaos tree r2:c15",
+        "ormaos exceptions r2:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n37",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c175",
+       "out": "r2:c175 price and the calls below it: 1 exception (1 swallowed, 0 uncaught)\nr2:e3 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c175",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos tree r2:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n38",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:c75",
+       "out": "r2:c75 quote_all and the calls below it: 17 logging records (WARNING 17), 17 dropped by the level\n  17x WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level  at job.py:44 in price  [r2:l2]\nnext: ormaos logs r2:l2 | ormaos tree r2:c75 | ormaos logs r2:c15",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l2",
+        "ormaos tree r2:c75",
+        "ormaos logs r2:c15"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n39",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:i41",
+       "out": "r2:i41 http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429\n  caused at   carrier.py:37 in rate  [r2:c176]\n  inside      r2:c1 <module> > r2:c15 main > r2:c75 quote_all > r2:c175 price\n  took        …\nnext: ormaos io r2:c176 | ormaos tree r2:c176 | ormaos io r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:c176",
+        "ormaos tree r2:c176",
+        "ormaos io r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n40",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:c75",
+       "out": "r2:c75 quote_all and the calls below it: 26 io events (http 26)\n  9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate  [r2:i4]\n  17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429  at carrier.py:37 in rate  [r2:i41]\ncalls directly below: 26 price (26 io), 26 Quote.of (no io)\nnext: ormaos io r2:i4 | ormaos io r2:i41 | ormaos tree r2:c75 | ormaos io r2:c15",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i4",
+        "ormaos io r2:i41",
+        "ormaos tree r2:c75",
+        "ormaos io r2:c15"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n41",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c190",
+       "out": "inside: r2:c1 <module> > r2:c15 main > r2:c75 quote_all\nr2:c190 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  logs 1  [swallowed 1x urllib.error.HTTPError: r2:e4]  calls below: 2\n  r2:c191 rate(base_url: str[22], shipment: shipments.Shipment) -> raised  carrier.py:27  …  io 1  calls below: 2\n    r2:c192 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c193 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n  r2:c197 rate(card: dict[15], shipment: shipments.Shipment) -> int  ratecard.py:25  …  calls below: 3\n    r2:c198 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c199 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r2:c200 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos exceptions r2:e4 | ormaos tree r2:c75 | ormaos exceptions r2:c190",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e4",
+        "ormaos tree r2:c75",
+        "ormaos exceptions r2:c190"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n42",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:c190",
+       "out": "r2:c190 price and the calls below it: 1 logging record (WARNING 1), 1 dropped by the level\n  1x WARNING freight_quote \"no carrier rate for %s: %s\"  dropped by the level  at job.py:44 in price  [r2:l3]\nnext: ormaos logs r2:l3 | ormaos tree r2:c190 | ormaos logs r2:c75",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:l3",
+        "ormaos tree r2:c190",
+        "ormaos logs r2:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n43",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:c190",
+       "out": "r2:c190 price and the calls below it: 1 io event (http 1)\n  1x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429  at carrier.py:37 in rate  [r2:i43]\ncalls directly below: 2 rate (1 raised, 1 io)\nnext: ormaos io r2:i43 | ormaos tree r2:c190 | ormaos io r2:c75",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:i43",
+        "ormaos tree r2:c190",
+        "ormaos io r2:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n44",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c191",
+       "out": "inside: r2:c1 <module> > r2:c15 main > r2:c75 quote_all > r2:c190 price\nr2:c191 rate(base_url: str[22], shipment: shipments.Shipment) -> raised  carrier.py:27  …  io 1  calls below: 2\n  r2:c192 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n  r2:c193 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r2:c190 | ormaos exceptions r2:c191",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c190",
+        "ormaos exceptions r2:c191"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n45",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c17 --offset 15",
+       "out": "inside: r2:c1 <module> > r2:c15 main\nr2:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n  r2:c48 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c49 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c50 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c51 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c52 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c53 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c54 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c55 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c56 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c57 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c58 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c59 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c60 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c61 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c62 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c63 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c64 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c65 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c66 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c67 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\n  r2:c68 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c69 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\nnext: ormaos tree r2:c15 | ormaos exceptions r2:c17",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c15",
+        "ormaos exceptions r2:c17"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n46",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c46 --offset 0",
+       "out": "inside: r2:c1 <module> > r2:c15 main > r2:c17 read\nr2:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n  r2:c47 __create_fn__.<locals>.__init__(self: shipments.Shipment, shipment_id: str[7], origin: str[3], destination: str[3], ...) -> NoneType  <string>:2  …\nnext: ormaos tree r2:c17 | ormaos exceptions r2:c46",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c17",
+        "ormaos exceptions r2:c46"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n47",
+     "steps": [
+      {
+       "cmd": "ormaos tree r2:c15",
+       "out": "inside: r2:c1 <module>\nr2:c15 main(argv: NoneType) -> int  job.py:57  …  io 58  logs 19  calls below: 7\n  r2:c16 configure_logging() -> NoneType  job.py:30  …\n  r2:c17 read(path: pathlib.PosixPath) -> list[26 shipments.Shipment]  shipments.py:56  …  io 1  calls below: 26\n    r2:c18 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c20 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c22 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c24 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c26 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c28 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c30 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c32 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c34 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c36 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c38 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c40 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c42 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c44 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c46 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c48 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c50 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c52 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c54 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c56 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c58 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c60 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c62 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c64 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c66 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n    r2:c68 parse_row(row: dict[8]) -> shipments.Shipment  shipments.py:37  …  calls below: 1\n  r2:c70 load(path: pathlib.PosixPath) -> dict[15]  ratecard.py:16  …  io 1\n... 4 of the 7 calls directly below r2:c15 are not shown (1 connect, 1 local_api, 1 quote_all, 1 replace_all): --offset 3\nnext: ormaos tree r2:c15 --offset 3 | ormaos tree r2:c18 | ormaos tree r2:c1 | ormaos exceptions r2:c15",
+       "exit": 0,
+       "next": [
+        "ormaos tree r2:c15 --offset 3",
+        "ormaos tree r2:c18",
+        "ormaos tree r2:c1",
+        "ormaos exceptions r2:c15"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n48",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2:c17",
+       "out": "r2:c17 read and the calls below it: 1 exception (0 swallowed, 0 uncaught, 1 StopIteration taken by the interpreter)\n1x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r2:e1]\nnext: (nothing)",
+       "exit": 0,
+       "next": []
+      }
+     ]
+    },
+    {
+     "id": "n49",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c75",
+       "out": "inside: r1:c1 <module> > r1:c15 main\nr1:c75 quote_all(base_url: str[22], card: dict[15], todo: list[26 shipments.Shipment]) -> list[26 quotes.Quote]  job.py:48  …  io 26  calls below: 52\n  r1:c76 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r1:c77 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c83 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r1:c84 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c85 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r1:c86 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r1:c87 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r1:c88 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c94 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r1:c95 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c96 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r1:c97 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r1:c98 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r1:c99 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c105 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r1:c106 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c107 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r1:c108 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r1:c109 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r1:c110 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c116 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r1:c117 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c118 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n    r1:c119 __create_fn__.<locals>.__init__(self: quotes.Quote, shipment_id: str[7], lane: str[7], service: str[8], ...) -> NoneType  <string>:2  …\n  r1:c120 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n    r1:c121 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n  r1:c127 Quote.of(cls: type, shipment: shipments.Shipment, cents: int) -> quotes.Quote  quotes.py:41  …  calls below: 3\n    r1:c128 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c129 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\n... 42 of the 52 calls directly below r1:c75 are not shown (21 price, 21 Quote.of): --offset 10\n... 1 of the 3 calls directly below r1:c127 are not shown (1 __create_fn__.<locals>.__init__): --offset 2\nnext: ormaos tree r1:c75 --offset 10 | ormaos tree r1:c127 --offset 2 | ormaos tree r1:c77 | ormaos tree r1:c15 | ormaos exceptions r1:c75",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c75 --offset 10",
+        "ormaos tree r1:c127 --offset 2",
+        "ormaos tree r1:c77",
+        "ormaos tree r1:c15",
+        "ormaos exceptions r1:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n50",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c175",
+       "out": "r1:c175 price and the calls below it: 0 exceptions (0 swallowed, 0 uncaught)\nnext: ormaos tree r1:c175",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n51",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:c76",
+       "out": "r1:c76 price and the calls below it: 1 io event (http 1)\n  1x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200  at carrier.py:37 in rate  [r1:i4]\ncalls directly below: 1 rate (1 io)\nnext: ormaos io r1:i4 | ormaos tree r1:c76 | ormaos io r1:c75",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i4",
+        "ormaos tree r1:c76",
+        "ormaos io r1:c75"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n52",
+     "steps": [
+      {
+       "cmd": "ormaos tree r1:c76",
+       "out": "inside: r1:c1 <module> > r1:c15 main > r1:c75 quote_all\nr1:c76 price(base_url: str[22], card: dict[15], shipment: shipments.Shipment) -> int  job.py:39  …  io 1  calls below: 1\n  r1:c77 rate(base_url: str[22], shipment: shipments.Shipment) -> int  carrier.py:27  …  io 1  calls below: 2\n    r1:c78 Shipment.lane(self: shipments.Shipment) -> str[7]  shipments.py:25  …\n    r1:c79 Shipment.chargeable_kg(self: shipments.Shipment) -> float  shipments.py:30  …\nnext: ormaos tree r1:c75 | ormaos exceptions r1:c76",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c75",
+        "ormaos exceptions r1:c76"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n53",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1:c77",
+       "out": "r1:c77 rate and the calls below it: 0 exceptions (0 swallowed, 0 uncaught)\nnext: ormaos tree r1:c77",
+       "exit": 0,
+       "next": [
+        "ormaos tree r1:c77"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n54",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i1",
+       "out": "r1:i1 file open data/shipments.csv (read)\n  caused at   shipments.py:58 in read  [r1:c17]\n  inside      r1:c1 <module> > r1:c15 main\nnext: ormaos io r1:c17 | ormaos tree r1:c17 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c17",
+        "ormaos tree r1:c17",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n55",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:i2",
+       "out": "r1:i2 file open ratecard.csv (read)\n  caused at   ratecard.py:18 in load  [r1:c70]\n  inside      r1:c1 <module> > r1:c15 main\nnext: ormaos io r1:c70 | ormaos tree r1:c70 | ormaos io r1",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:c70",
+        "ormaos tree r1:c70",
+        "ormaos io r1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n56",
+     "steps": [
+      {
+       "cmd": "ormaos io r1:c17",
+       "out": "r1:c17 read and the calls below it: 1 io event (file 1)\n  1x file open data/shipments.csv (read)  at shipments.py:58 in read  [r1:i1]\ncalls directly below: 26 parse_row (no io)\nnext: ormaos io r1:i1 | ormaos tree r1:c17 | ormaos io r1:c15",
+       "exit": 0,
+       "next": [
+        "ormaos io r1:i1",
+        "ormaos tree r1:c17",
+        "ormaos io r1:c15"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n57",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r1",
+       "out": "r1: 3 exceptions (0 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\nr1:e3 exit SystemExit  raised at job.py:84\n2x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r1:e1]\nnext: ormaos exceptions r1:e3",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r1:e3"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n58",
+     "steps": [
+      {
+       "cmd": "ormaos logs r2:l1",
+       "out": "r2:l1 INFO freight_quote \"asking %s for %d rates\"  dropped by the level\n  asked at    job.py:74 in main  [r2:c15]\n  inside      r2:c1 <module>\n  outcome     dropped: the level of the logger did not let it through\n  arguments   2, not recorded\nnext: ormaos logs r2:c15 | ormaos tree r2:c15 | ormaos logs r2",
+       "exit": 0,
+       "next": [
+        "ormaos logs r2:c15",
+        "ormaos tree r2:c15",
+        "ormaos logs r2"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n59",
+     "steps": [
+      {
+       "cmd": "ormaos exceptions r2",
+       "out": "r2: 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\nr2:e3 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e4 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e5 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e6 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e7 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e8 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e9 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e10 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e11 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e12 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e13 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e14 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e15 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e16 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e17 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e18 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e19 swallowed urllib.error.HTTPError  raised at /usr/lib/python3.14/urllib/request.py:611  handled at job.py:43 in price\nr2:e20 exit SystemExit  raised at job.py:84\n2x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r2:e1]\nnext: ormaos exceptions r2:e3 | ormaos exceptions r2:e4 | ormaos tree r2:c175",
+       "exit": 0,
+       "next": [
+        "ormaos exceptions r2:e3",
+        "ormaos exceptions r2:e4",
+        "ormaos tree r2:c175"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "n60",
+     "steps": [
+      {
+       "cmd": "ormaos io r2:i1",
+       "out": "r2:i1 file open data/shipments.csv (read)\n  caused at   shipments.py:58 in read  [r2:c17]\n  inside      r2:c1 <module> > r2:c15 main\nnext: ormaos io r2:c17 | ormaos tree r2:c17 | ormaos io r2",
+       "exit": 0,
+       "next": [
+        "ormaos io r2:c17",
+        "ormaos tree r2:c17",
+        "ormaos io r2"
+       ]
+      }
+     ]
+    }
+   ],
+   "index": {
+    "ormaos diff r1 r2": "n1",
+    "ormaos list": "n2",
+    "ormaos tree r1:c1": "n3",
+    "ormaos exceptions r2:e3": "n4",
+    "ormaos tree r2:c1": "n5",
+    "ormaos tree r1:c176": "n6",
+    "ormaos io r1:i4": "n7",
+    "ormaos logs r2:l2": "n8",
+    "ormaos tree r2:c176": "n9",
+    "ormaos show r2": "n10",
+    "ormaos show r1": "n11",
+    "ormaos tree r1:c17": "n12",
+    "ormaos exceptions r1:c1": "n13",
+    "ormaos tree r2:c175": "n14",
+    "ormaos logs r2:c175": "n15",
+    "ormaos io r2:c175": "n16",
+    "ormaos exceptions r2:e4": "n17",
+    "ormaos tree r2:c17": "n18",
+    "ormaos exceptions r2:c1": "n19",
+    "ormaos tree r1:c175": "n20",
+    "ormaos exceptions r1:c176": "n21",
+    "ormaos io r1:c77": "n22",
+    "ormaos tree r1:c77": "n23",
+    "ormaos io r1": "n24",
+    "ormaos logs r2": "n25",
+    "ormaos exceptions r2:c176": "n26",
+    "ormaos io r2": "n27",
+    "ormaos io r2:i5": "n28",
+    "ormaos io r1:i5": "n29",
+    "ormaos logs r1": "n30",
+    "ormaos tree r1:c17 --offset 15": "n31",
+    "ormaos tree r1:c46 --offset 0": "n32",
+    "ormaos tree r1:c15": "n33",
+    "ormaos exceptions r1:c17": "n34",
+    "ormaos exceptions r1:e3": "n35",
+    "ormaos tree r2:c75": "n36",
+    "ormaos exceptions r2:c175": "n37",
+    "ormaos logs r2:c75": "n38",
+    "ormaos io r2:i41": "n39",
+    "ormaos io r2:c75": "n40",
+    "ormaos tree r2:c190": "n41",
+    "ormaos logs r2:c190": "n42",
+    "ormaos io r2:c190": "n43",
+    "ormaos tree r2:c191": "n44",
+    "ormaos tree r2:c17 --offset 15": "n45",
+    "ormaos tree r2:c46 --offset 0": "n46",
+    "ormaos tree r2:c15": "n47",
+    "ormaos exceptions r2:c17": "n48",
+    "ormaos tree r1:c75": "n49",
+    "ormaos exceptions r1:c175": "n50",
+    "ormaos io r1:c76": "n51",
+    "ormaos tree r1:c76": "n52",
+    "ormaos exceptions r1:c77": "n53",
+    "ormaos io r1:i1": "n54",
+    "ormaos io r1:i2": "n55",
+    "ormaos io r1:c17": "n56",
+    "ormaos exceptions r1": "n57",
+    "ormaos logs r2:l1": "n58",
+    "ormaos exceptions r2": "n59",
+    "ormaos io r2:i1": "n60"
+   },
+   "also": [
+    "n1",
+    "n2"
+   ],
+   "left": [
+    "ormaos exceptions r1:c15",
+    "ormaos exceptions r1:c46",
+    "ormaos exceptions r1:c75",
+    "ormaos exceptions r1:c76",
+    "ormaos exceptions r2:c15",
+    "ormaos exceptions r2:c190",
+    "ormaos exceptions r2:c191",
+    "ormaos exceptions r2:c46",
+    "ormaos exceptions r2:c75",
+    "ormaos io r1:c15",
+    "ormaos io r1:c70",
+    "ormaos io r1:c75",
+    "ormaos io r1:c80",
+    "ormaos io r2:c15",
+    "ormaos io r2:c17",
+    "ormaos io r2:c176",
+    "ormaos io r2:c80",
+    "ormaos io r2:i2",
+    "ormaos io r2:i4",
+    "ormaos io r2:i43",
+    "ormaos logs r1:l1",
+    "ormaos logs r1:l2",
+    "ormaos logs r2:c15",
+    "ormaos logs r2:l3",
+    "ormaos tree r1:c127 --offset 2",
+    "ormaos tree r1:c15 --offset 3",
+    "ormaos tree r1:c18",
+    "ormaos tree r1:c70",
+    "ormaos tree r1:c75 --offset 10",
+    "ormaos tree r1:c80",
+    "ormaos tree r2:c127 --offset 2",
+    "ormaos tree r2:c15 --offset 3",
+    "ormaos tree r2:c18",
+    "ormaos tree r2:c75 --offset 10",
+    "ormaos tree r2:c77",
+    "ormaos tree r2:c80"
+   ],
+   "facts": {
+    "shipments": [
+     26,
+     26
+    ],
+    "used": [
+     12,
+     51
+    ],
+    "calls_per_day": 60
+   }
+  }
+ ],
+ "measured": {
+  "seconds": [
+   4.4,
+   6.6,
+   0.8
+  ],
+  "date": "2026-11-28",
+  "machine": "Linux x86_64, Python 3.14.4"
+ }
+}

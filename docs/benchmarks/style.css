@@ -909,49 +909,6 @@ ol.plain li {
   margin-bottom: 0;
 }
 
-/* Recordings: the player sits in a terminal window and takes its colours
-   from the class below. On a narrow screen it keeps a readable font and
-   scrolls sideways. */
-.cast {
-  overflow: hidden;
-  background: #101010;
-}
-
-.cast.scroll {
-  overflow-x: auto;
-}
-
-.cast .ap-player {
-  border-radius: 0;
-}
-
-.asciinema-player-theme-ormaos {
-  --term-color-foreground: #e5e5e5;
-  --term-color-background: #101010;
-  --term-color-0: #101010;
-  --term-color-1: #ff7b72;
-  --term-color-2: #56d364;
-  --term-color-3: #e3b341;
-  --term-color-4: #79c0ff;
-  --term-color-5: #d2a8ff;
-  --term-color-6: #76e3ea;
-  --term-color-7: #c9c9c9;
-  --term-color-8: #9a9a9a;
-  --term-color-9: #ff7b72;
-  --term-color-10: #56d364;
-  --term-color-11: #e3b341;
-  --term-color-12: #79c0ff;
-  --term-color-13: #d2a8ff;
-  --term-color-14: #76e3ea;
-  --term-color-15: #ffffff;
-}
-
-.cast-note {
-  padding: 16px 20px;
-  color: #b5b5b5;
-  font-size: 14px;
-}
-
 .about {
   margin: 48px auto 0;
   font-size: 14px;
