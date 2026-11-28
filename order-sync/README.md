@@ -40,11 +40,13 @@ An order for more items than there are on hand takes what is there. The rest is 
 
 ## Checking the stock against a count
 
-The warehouse counts the shelves and sends a CSV with the columns `sku` and `counted`. To see it next to the inventory:
+The warehouse counts the shelves and sends a CSV with the columns `sku` and `counted`. `reset.sh` does not make one: it comes from the warehouse. With the count saved as `data/count.csv`, to see it next to the inventory:
 
 ```bash
 python3 inventory.py --count data/count.csv
 ```
+
+It prints one line per counted SKU: the stock on hand, the count and the difference. When there is no file at that path, it prints `inventory: no count at data/count.csv` and exits 2.
 
 ## How it is built
 
