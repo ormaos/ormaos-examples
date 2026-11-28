@@ -12,7 +12,8 @@ cron for three nights and leaves the folder as it is found in the morning:
    and the warehouse has put its physical count in ``data/count.csv``.
 
 Last night's orders are then nowhere in the folder: not in the sales data,
-not in a log. The inventory is wrong for the SKUs of the skipped orders.
+not in a log. For the SKUs of the skipped orders, the inventory is not what
+the warehouse counted.
 
 Usage::
 
