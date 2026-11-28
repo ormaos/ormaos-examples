@@ -32,13 +32,17 @@ python3 scenarios/two_nights.py /tmp/freight-quote-recorded --record  # both nig
 
 With `--record` the two recordings are `r1` and `r2` in the folder's `.ormaos/`; compare them with `.venv/bin/ormaos diff r1 r2`.
 
+[`scenarios/README.md`](scenarios/README.md) says what each scenario plays, what it leaves in the folder, and its options.
+
 ## The benchmark
 
-[`agent-bench/`](agent-bench/) measures whether a coding agent fixes a bug more often with an Ormaos recording of the run that went wrong than with nothing, or with a raw trace: eight small jobs with one bug each, three arms, a hidden check per bug. Its README says how to build and run it.
+[`agent-bench/`](agent-bench/) measures whether the change a coding agent makes to a program passes a hidden check more often with an Ormaos recording of the run than with nothing, or with a raw trace: eight small jobs, each a program whose behaviour differs from its README in one way, three arms, a hidden check per job. Its README says how to build and run it.
 
 ## The demo page
 
 [`docs/`](docs/) is the demo page, published at <https://ormaos.com/demo/>: the problem in three lines, a terminal to try in the browser (the two jobs recorded, every command of a `next:` line a button), run 1 of a coding agent without and with the recording, how to install and try it, the numbers of the knows2 benchmark, and what does not exist yet. [`site/demo/build.py`](site/demo/build.py) writes it, `docs/index.html` and `docs/terminal.json`, from real runs of ormaos-python at a pinned commit and from the results files; nothing in the two files is edited by hand, and CI runs the build with `--check`. [`docs/README.md`](docs/README.md) says how the page is built and deployed. [`docs/benchmarks/`](docs/benchmarks/) holds the benchmark pages, written from the results files by [`site/benchmarks/build.py`](site/benchmarks/build.py).
+
+[`deploy/ormaos-demo-proxy/`](deploy/ormaos-demo-proxy/) is the Cloudflare Worker that serves these pages at `ormaos.com/demo*` and `ormaos.com/benchmarks*`: its source, its routes and how it is deployed.
 
 Each example is self-contained and uses only the Python standard library. Its README says how to run it and how to record a run with Ormaos.
 
