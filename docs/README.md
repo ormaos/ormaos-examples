@@ -1,10 +1,27 @@
 # The demo page
 
-`index.html` is the whole page: static, no build step. `casts/` holds the terminal recordings it plays (asciinema, format v2). Under each player, closed until asked for, is the whole text of its recording, and every block has a copy button. [`check_docs.py`](../.github/scripts/check_docs.py) fails when that text is not the recording, or when a number of the results table is not in the report. The page loads one third-party script, the asciinema player, from a pinned version on jsDelivr with an integrity hash, and nothing else.
+`index.html` is the whole page, and `terminal.json` is what its terminal reads. Both are written by [`site/demo/build.py`](../site/demo/build.py); nothing in them is edited by hand. The page loads no script from another site. It is published at <https://ormaos.com/demo/>. `404.html` is what any other address below it answers.
 
-The section "Seven kinds of program" shows, for each folder of [`use-cases/`](../use-cases), the `demo.txt` its `scenario.py --update` wrote: the check compares each block with that file.
+```bash
+python3 site/demo/build.py            # write docs/index.html and docs/terminal.json
+python3 site/demo/build.py --measure  # the same, and time the three install commands again
+python3 site/demo/build.py --check    # exit 1 if the two files are not what a fresh build writes
+python3 site/benchmarks/build.py      # after it: the benchmark pages take their style and header from index.html
+```
 
-It is published at <https://ormaos.com/demo>. `404.html` is what any other address below it answers.
+What the build does:
+
+- **The terminal.** It copies `order-sync` and `freight-quote` to a new folder outside the repository, installs ormaos-python at the commit pinned in the build (`ORMAOS_COMMIT`) in a `.venv` of each copy, and records the jobs: order-sync once after `./reset.sh` and once more with `--path job.py:sync_orders`; freight-quote on the two nights of [`scenarios/two_nights.py`](../scenarios/two_nights.py). Then it runs every command of a `next:` line, breadth first, up to 60 reading commands per job, and writes each command with what it printed to `terminal.json`. The page shows one screen at a time, with a button for every `next:` command that was run, a back button and the list of commands seen. Without JavaScript, or when `terminal.json` cannot be read, the page shows every command with its output, closed until asked for: that list is in the HTML.
+- **What differs between two runs** is written as `…`: durations, times of day, sizes and port numbers. The folder of the build is written as `/tmp/demo` and the folder of Python's standard library as `/usr/lib/python3.N`.
+- **The agent.** Run 1 of `none` and of `ormaos` on order-sync, from the most recent complete knows2 run of the harness: the commands, how each answer was graded, and the agent's own words on the answers it gave as null. The numbers of that run and the sentence about overlapping intervals come from the same files, through the functions of `site/benchmarks/build.py`.
+- **The three commands, what Python is needed and the "Not yet" list** come from the README of ormaos-python at the pinned commit (the installed package holds it). What the third command prints is the first screen of the terminal.
+- **The time the three commands took** is measured only with `--measure`: the build runs them as written, in a new folder, and fails if the third does not print what the page says. A build without `--measure` keeps the last measurement.
+
+The style, the header, the footer and the scripts are in [`site/demo/page.html`](../site/demo/page.html); the first `<style>` block is the one the benchmark pages take.
+
+`--check` needs the Python version that built the committed files (`python` in `terminal.json`): addresses and counts depend on it. CI pins that version for this job. One thing differs between two recordings of the same job: among the repeated I/O that `ormaos show` lists, groups with the same count come in an order that follows the times of that run, and only the first five are shown; `--check` leaves those lines out of its comparison. The build needs git, the network, and a temporary folder outside any git repository (set `TMPDIR` if yours is inside one).
+
+To move to a newer ormaos-python: change `ORMAOS_COMMIT`, run the build with `--measure`, then the benchmark build. [`check_docs.py`](../.github/scripts/check_docs.py) also runs in CI: every screen of `terminal.json` is on the page as text, every button leads to a screen that exists, and the page loads nothing from another site.
 
 ## The benchmark pages
 
@@ -28,7 +45,7 @@ The pages link to each other with absolute paths under `/benchmarks/`. On ormaos
 python3 -m http.server -d docs
 ```
 
-Then open the address it prints, and `/benchmarks/` below it for the benchmark pages. Opened straight from the file system (`docs/index.html`), the text is all there, but the recordings do not play: a browser does not let a page opened from a file read the file next to it. To play one in a terminal: `asciinema play docs/casts/human.cast`.
+Then open the address it prints, and `/benchmarks/` below it for the benchmark pages. Opened straight from the file system (`docs/index.html`), the page shows the list of every command with its output in place of the terminal: a browser does not let a page opened from a file read the file next to it.
 
 ## How it is deployed
 
@@ -48,55 +65,10 @@ curl -s https://ormaos.com/demo/ | sha256sum; sha256sum docs/index.html
 
 The two sums are the same. The deployments and their logs are in the Cloudflare dashboard, Workers & Pages, `ormaos-demo`; "Create deployment" there, branch `main`, starts one by hand.
 
-## The recordings
+## The recording of the home page
 
-All are real runs, recorded with `asciinema rec` and never edited. The scripts are in [`scenarios/casts/`](../scenarios/casts/).
-
-`human.cast`, in a fresh copy of `order-sync` outside the repository:
-
-```bash
-cp -r order-sync /tmp/order-sync && cd /tmp/order-sync
-PIP_DISABLE_PIP_VERSION_CHECK=1 asciinema rec --cols 80 --rows 30 -c "/path/to/scenarios/casts/human.sh r1:c130" human.cast
-```
-
-The variable keeps pip from ending its output with a notice about a newer pip.
-
-The address after `human.sh` is the call that handled the exception: the one `ormaos exceptions r1:e1` prints after "handled at". It is `r1:c130` on Python 3.14 and not the same on every Python version.
-
-`without.cast` and `with.cast`, one agent run each on the morning after a night run (needs `bwrap` and a signed-in `claude` command line):
-
-```bash
-python3 scenarios/morning_after.py /tmp/morning-plain
-python3 scenarios/morning_after.py /tmp/morning-recorded --record
-asciinema rec --cols 100 --rows 34 -c "scenarios/casts/agent.sh /tmp/morning-plain without /tmp/without.jsonl" docs/casts/without.cast
-asciinema rec --cols 100 --rows 34 -c "scenarios/casts/agent.sh /tmp/morning-recorded with /tmp/with.jsonl" docs/casts/with.cast
-```
-
-`agent.sh` starts `claude -p` with only the prompt, inside `isolated.sh` (bubblewrap: the system read-only, the agent's own folder, nothing else of the machine). `render.py` prints each step of the agent's stream as it arrives; the whole stream is kept in the `.jsonl` file, outside the agent's folder. Before a recording is committed, read the stream for anything the agent reached outside its folder, and read the cast for anything that should not be public.
-
-`diff.cast`, in a folder built by the second scenario, with both nights recorded:
-
-```bash
-python3 scenarios/two_nights.py /tmp/freight-quote-recorded --record
-cd /tmp/freight-quote-recorded
-asciinema rec --cols 80 --rows 30 -c /path/to/scenarios/casts/diff.sh diff.cast
-```
-
-The short sessions are 80 columns wide, so that the font of the player is large; the agent runs are 100.
-
-The recording the home page of ormaos.com plays, `casts/home.cast` in the site's repository, is made the same way, in a fresh copy of `order-sync` with Ormaos installed in `.venv` and `./reset.sh` run:
+This page plays no recording. The one the home page of ormaos.com plays, `casts/home.cast` in the site's repository, is a real run, recorded with `asciinema rec` and never edited, in a fresh copy of `order-sync` with Ormaos installed in `.venv` and `./reset.sh` run; its script is in [`scenarios/casts/`](../scenarios/casts/):
 
 ```bash
 asciinema rec --cols 80 --rows 24 -c /path/to/scenarios/casts/home.sh home.cast
 ```
-
-A recording is shown in a terminal window: a bar with its title, then the element the player fills, then the text of the same session.
-
-```html
-<div class="term player">
-<div class="code-bar"><span class="code-label">order-sync</span></div>
-<div class="cast" data-cast="casts/human.cast" data-poster="npt:0:24" data-rows="30"></div>
-</div>
-```
-
-Before it plays, a recording shows its last screen: `data-poster` is the first whole second after its end in playback time, where every pause is cut to 1.5 seconds. `data-rows` is the number of rows it was recorded in. It starts by itself the first time it is on screen, unless the reader asked for less motion (`prefers-reduced-motion`); pressing play starts it from the beginning.

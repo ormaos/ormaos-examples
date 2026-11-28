@@ -38,7 +38,7 @@ With `--record` the two recordings are `r1` and `r2` in the folder's `.ormaos/`;
 
 ## The demo page
 
-[`docs/`](docs/) is the demo page, published at <https://ormaos.com/demo>: the job, a recorded terminal session, and how to try it. [`docs/README.md`](docs/README.md) says how the recordings are made and how the page is deployed. [`docs/benchmarks/`](docs/benchmarks/) holds the benchmark pages, written from the results files by [`site/benchmarks/build.py`](site/benchmarks/build.py).
+[`docs/`](docs/) is the demo page, published at <https://ormaos.com/demo/>: the problem in three lines, a terminal to try in the browser (the two jobs recorded, every command of a `next:` line a button), run 1 of a coding agent without and with the recording, how to install and try it, the numbers of the knows2 benchmark, and what does not exist yet. [`site/demo/build.py`](site/demo/build.py) writes it, `docs/index.html` and `docs/terminal.json`, from real runs of ormaos-python at a pinned commit and from the results files; nothing in the two files is edited by hand, and CI runs the build with `--check`. [`docs/README.md`](docs/README.md) says how the page is built and deployed. [`docs/benchmarks/`](docs/benchmarks/) holds the benchmark pages, written from the results files by [`site/benchmarks/build.py`](site/benchmarks/build.py).
 
 Each example is self-contained and uses only the Python standard library. Its README says how to run it and how to record a run with Ormaos.
 
