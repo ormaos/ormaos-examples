@@ -40,15 +40,18 @@ Seven small programs: `web-backend` (FastAPI, SQLite), `data-pipeline` (pandas),
 
 ## The demo page: `docs/`
 
-A static page, no build step, that shows without installing anything:
-- the problem in two sentences;
-- the agent investigating without Ormaos, and with Ormaos (asciinema recordings, embedded with the asciinema player);
-- how to try it, in three commands;
-- what does not exist yet.
+A static page that shows, without installing anything:
+- the problem in three lines, and the public sentence;
+- a terminal to try in the browser, one tab per demo job: it starts with `ormaos run -- python job.py` and its output, and every command of a `next:` line is a button that shows what that command printed;
+- run 1 of a coding agent on order-sync without and with the recording, from the results of the knows2 benchmark;
+- how to try it, in three commands, with what they print;
+- the numbers of knows2, and what does not exist yet.
+
+`site/demo/build.py` writes `docs/index.html` and `docs/terminal.json` from `site/demo/page.html` (the style, the header, the footer and the scripts), from real runs of ormaos-python at the commit pinned in the build, and from the results files. Never edit the two files in `docs/` by hand, and never type an output: change the build or the template and run it again. CI runs it with `--check`. The benchmark pages take their style, header and footer from `docs/index.html`, so run `python3 site/benchmarks/build.py` after it.
 
 ## Rules
 
-- No secrets in any file. No tracking scripts, no analytics, no third-party scripts except the asciinema player from a pinned CDN version.
+- No secrets in any file. No tracking scripts, no analytics, no third-party scripts. A page that plays an asciinema recording may load the asciinema player from a pinned CDN version; no page does today.
 - Describe Ormaos only with the public sentence: "Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you." No numbers that were not measured. No future plans.
 - Never `push --force`, never publish anywhere, never delete outside the repository.
 - Small commits in English, imperative mood.

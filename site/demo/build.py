@@ -1,0 +1,729 @@
+#!/usr/bin/env python3
+"""Build the demo page: docs/index.html and docs/terminal.json.
+
+    python3 site/demo/build.py            # write both
+    python3 site/demo/build.py --measure  # also time the three install commands again
+    python3 site/demo/build.py --check    # exit 1 if they are not what a fresh build writes
+
+Nothing on the page is typed where it can be produced:
+
+- The terminal. Ormaos is installed from ormaos-python at the commit pinned
+  below, in a virtual environment of a fresh copy of each job. The job is
+  recorded there, and every command of a `next:` line is run, breadth first,
+  up to LIMIT commands per job. Each command and what it printed go to
+  docs/terminal.json, which the page reads; the page also holds every output
+  as plain HTML, for a reader without JavaScript.
+- What a coding agent did: run 1 of `none` and of `ormaos` on order-sync,
+  from the results files of the most recent controlled knows2 run, read with
+  the functions of site/benchmarks/build.py. The numbers of that run too.
+- The three install commands and the "Not yet" list: from the README of
+  ormaos-python at the pinned commit (the package's metadata holds it).
+
+What differs from one run to the next is written as "…": durations, times of
+day, sizes and port numbers. The folder of the build is written as
+/tmp/demo and the folder of Python's standard library as /usr/lib/python3.N,
+wherever they are. Addresses and counts depend on the Python version, so --check
+needs the Python version that made the committed files.
+
+One thing still differs between two recordings of the same job: among the
+repeated I/O that `ormaos show` lists, groups with the same count come in an
+order that follows the times of that run, and only the first five are shown.
+--check leaves those lines out of the comparison, and compares the page with
+the page that the committed terminal.json gives.
+
+The time the three commands took is measured only with --measure, on the
+machine that builds, and is kept as it is by a build without it.
+
+Standard library only. Needs git, the network (pip installs from GitHub) and
+the full history of this repository (the benchmark results name commits).
+"""
+
+import argparse
+import datetime
+import html
+import importlib.util
+import json
+import os
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+DOCS = REPO / "docs"
+PAGE = DOCS / "index.html"
+DATA = DOCS / "terminal.json"
+TEMPLATE = HERE / "page.html"
+
+ORMAOS = "https://github.com/ormaos/ormaos-python"
+ORMAOS_COMMIT = "ac4db102d3465dc4154d403a2c3dc425cfc42a49"
+EXAMPLES = "https://github.com/ormaos/ormaos-examples"
+SITE = "https://ormaos.com"
+SENTENCE = ("Ormaos records and shows what happened inside your Python execution — "
+            "the runtime context for your agent and for you.")
+LIMIT = 60  # reading commands per job
+SHOWN_AS = "/tmp/demo"  # how the folder of the build is written
+STDLIB = "/usr/lib/python{}.{}".format(*sys.version_info)  # and that of Python's standard library
+READING = ("show", "tree", "exceptions", "path", "io", "logs", "diff", "list", "status", "guide")
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+# ---------------------------------------------------------------- the terminal
+
+
+def normalized(text, work):
+    """What a command printed, with what differs between two runs of the
+    build written as "…"."""
+    text = text.replace(str(work), SHOWN_AS).replace(sysconfig.get_path("stdlib"), STDLIB)
+    text = re.sub(r"\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d", "…", text)
+    text = re.sub(r"(?<![\w.:\[])\d+(?:\.\d+)?(?:ns|us|ms|s)\b", "…", text)
+    text = re.sub(r"(?<![\w.:\[])\d+(?:\.\d+)? (?:B|kB|MB|GB)\b", "…", text)
+    text = re.sub(r"(127\.0\.0\.1|localhost):\d+", r"\1:…", text)
+    return "\n".join(line.rstrip() for line in text.rstrip("\n").splitlines())
+
+
+def next_of(output):
+    """The commands of the `next:` line an answer ends with."""
+    lines = output.splitlines()
+    found = re.search(r"(?:^|[ ,])next: (.+)$", lines[-1]) if lines else None
+    commands = found.group(1).split(" | ") if found else []
+    return [c for c in commands if c.startswith("ormaos ")]
+
+
+class Folder:
+    """A fresh copy of a job outside the repository, with Ormaos installed
+    in its .venv. Commands run there as a visitor would type them, with
+    .venv/bin first on the PATH."""
+
+    def __init__(self, name, work):
+        self.name, self.work, self.path = name, work, work / name
+        tracked = subprocess.run(["git", "-C", str(REPO), "ls-files", "--", name], capture_output=True, text=True,
+                                 check=True).stdout.splitlines()
+        for file in tracked:
+            target = work / file
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO / file, target)
+        self.env = {"PATH": f"{self.path}/.venv/bin:/usr/local/bin:/usr/bin:/bin", "HOME": str(work),
+                    "LANG": "C.UTF-8"}
+
+    def install(self):
+        subprocess.run([sys.executable, "-m", "venv", str(self.path / ".venv")], check=True)
+        subprocess.run([str(self.path / ".venv" / "bin" / "python"), "-m", "pip", "install", "--quiet",
+                        "--disable-pip-version-check", f"git+{ORMAOS}@{ORMAOS_COMMIT}"], check=True)
+
+    def run(self, command):
+        """{"cmd", "out", "exit", "next"} of one command."""
+        done = subprocess.run(shlex.split(command), cwd=self.path, env=self.env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, check=False)
+        out = normalized(done.stdout, self.work)
+        return {"cmd": command, "out": out, "exit": done.returncode, "next": next_of(out)}
+
+    def python(self, code):
+        done = subprocess.run([str(self.path / ".venv" / "bin" / "python"), "-c", code], capture_output=True,
+                              text=True, check=True)
+        return done.stdout
+
+
+def walk(folder, start, also):
+    """The nodes of a job's terminal. `start` are the steps of the first
+    screen, already run; `also` are commands a visitor can start from that no
+    `next:` line of the first screen leads to (each a step already run, or a
+    reading command). Every command of a `next:` line is run, breadth first,
+    until LIMIT reading commands were run."""
+    nodes = [{"id": "start", "steps": start}]
+    by_command = {}
+    queue = []
+
+    def add(step):
+        node = {"id": f"n{len(nodes)}", "steps": [step]}
+        nodes.append(node)
+        by_command[step["cmd"]] = node["id"]
+        queue.extend(step["next"])
+
+    for step in start:
+        queue.extend(step["next"])
+    read = 0
+    for entry in also:
+        if isinstance(entry, dict):
+            add(entry)
+        else:
+            add(folder.run(entry))
+            read += 1
+    while queue and read < LIMIT:
+        command = queue.pop(0)
+        words = command.split()
+        if command in by_command or words[:1] != ["ormaos"] or len(words) < 2 or words[1] not in READING:
+            continue
+        add(folder.run(command))
+        read += 1
+    left = sorted({c for node in nodes for step in node["steps"] for c in step["next"] if c not in by_command})
+    return nodes, by_command, [nodes[i]["id"] for i in range(1, len(also) + 1)], left
+
+
+def order_sync(work):
+    folder = Folder("order-sync", work)
+    folder.install()
+    reset = folder.run("./reset.sh")
+    first = folder.run("ormaos run -- python job.py")
+    again = folder.run("ormaos run --path job.py:sync_orders -- python job.py")
+    for step in (reset, first, again):
+        if step["exit"]:
+            raise SystemExit(f"order-sync: {step['cmd']} exited with {step['exit']}:\n{step['out']}")
+    nodes, index, also, left = walk(folder, [first], [again, "ormaos path r2:e1", "ormaos list"])
+    scenario = {
+        "id": "order-sync", "tab": "order-sync", "what": "inventory",
+        "nodes": nodes, "index": index, "also": also, "left": left,
+        "facts": {"reset": reset["out"], "second": again["cmd"]},
+    }
+    return scenario, folder
+
+
+def freight_quote(work):
+    nights = load(REPO / "scenarios" / "two_nights.py", "two_nights")
+    folder = Folder("freight-quote", work)
+    folder.install()
+    target = folder.path
+    (target / "data").mkdir()
+    shutil.copy(target / "seed" / "carrier.json", target / "data" / "carrier.json")
+    made = folder.run("python quotes.py --db data/quotes.db --create")
+    if made["exit"]:
+        raise SystemExit(f"freight-quote: {made['cmd']} exited with {made['exit']}:\n{made['out']}")
+    steps, calls = [], None
+    for night, batch in (("night before last", nights.NIGHT_BEFORE_LAST), ("last night", nights.LAST_NIGHT)):
+        nights.write_dispatch_list(target, nights.rows_of(batch))
+        calls = nights.set_calls_used(target, nights.USED_BEFORE[night])["calls_per_day"]
+        step = folder.run("ormaos run -- python job.py")
+        if step["exit"] or not step["out"].startswith("quotes finished: OK"):
+            raise SystemExit(f"freight-quote, {night}: the job did not finish OK:\n{step['out']}")
+        steps.append(step)
+    nodes, index, also, left = walk(folder, steps, ["ormaos diff r1 r2", "ormaos list"])
+    scenario = {
+        "id": "freight-quote", "tab": "freight-quote", "what": "two nights",
+        "nodes": nodes, "index": index, "also": also, "left": left,
+        "facts": {"shipments": [len(nights.NIGHT_BEFORE_LAST), len(nights.LAST_NIGHT)],
+                  "used": [nights.USED_BEFORE["night before last"], nights.USED_BEFORE["last night"]],
+                  "calls_per_day": calls},
+    }
+    return scenario, folder
+
+
+def readme_of(folder):
+    """The README of ormaos-python at the pinned commit: the installed
+    package's metadata holds it."""
+    return folder.python("import importlib.metadata as m; print(m.metadata('ormaos').get_payload())")
+
+
+def section_of(readme, title):
+    found = re.search(rf"^## {re.escape(title)}\n(.*?)(?=^## |\Z)", readme, re.S | re.M)
+    if not found:
+        raise SystemExit(f"the README of ormaos-python has no section {title!r}")
+    return found.group(1)
+
+
+def terminal():
+    """Everything the build runs: the two jobs, and what it reads from the
+    installed package."""
+    work = Path(tempfile.mkdtemp(prefix="ormaos-demo-"))
+    try:
+        inside = subprocess.run(["git", "-C", str(work), "rev-parse", "--show-toplevel"], capture_output=True,
+                                check=False)
+        if inside.returncode == 0:
+            raise SystemExit(f"{work} is inside a git repository: set TMPDIR to a folder outside one")
+        first, folder = order_sync(work)
+        second, _ = freight_quote(work)
+        readme = readme_of(folder)
+        line = folder.run("ormaos guide --agents-md")
+        if line["exit"]:
+            raise SystemExit(f"ormaos guide --agents-md exited with {line['exit']}:\n{line['out']}")
+        version = folder.python("import importlib.metadata as m; print(m.version('ormaos'))").strip()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    block = re.search(r"```bash\n(.*?)```", section_of(readme, "The demo in 3 commands"), re.S)
+    commands = block.group(1).strip().splitlines()
+    if len(commands) != 3:
+        raise SystemExit("the README of ormaos-python no longer has the demo in 3 commands")
+    not_yet = [line[2:] for line in section_of(readme, "Not yet").splitlines() if line.startswith("- ")]
+    needs = re.search(r"^(Python [\d.]+ or newer)\.", section_of(readme, "Install").strip(), re.M)
+    return {
+        "ormaos": {"repository": ORMAOS, "commit": ORMAOS_COMMIT, "version": version},
+        "python": platform.python_version(),
+        "system": platform.system(),
+        "limit": LIMIT,
+        "shown_as": {"folder": SHOWN_AS, "stdlib": STDLIB, "differs": "…"},
+        "install": {"needs": needs.group(1) if needs else "", "commands": commands,
+                    "expected": first["facts"]["reset"] + "\n" + first["nodes"][0]["steps"][0]["out"]},
+        "agents_md": line["out"],
+        "not_yet": not_yet,
+        "scenarios": [first, second],
+    }
+
+
+def measure(data):
+    """Run the three commands of the README as they are written, in a new
+    folder, and time each. The third must print what the page says it
+    prints."""
+    work = Path(tempfile.mkdtemp(prefix="ormaos-demo-"))
+    env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(work), "LANG": "C.UTF-8",
+           "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+    python = Path(sys.executable).parent
+    env["PATH"] = f"{python}:{env['PATH']}"  # python3 is the Python of the build
+    seconds, out = [], ""
+    try:
+        script = ""
+        for command in data["install"]["commands"]:
+            began = time.monotonic()
+            done = subprocess.run(["sh", "-c", script + command], cwd=work, env=env, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, check=False)
+            seconds.append(round(time.monotonic() - began, 1))
+            if done.returncode:
+                raise SystemExit(f"{command} exited with {done.returncode}:\n{done.stdout}")
+            out = done.stdout
+            if command.startswith("git clone"):
+                script = "cd " + shlex.quote(command.split(" && cd ")[1]) + " && "
+        said = normalized(out, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    if said != data["install"]["expected"]:
+        raise SystemExit("the three commands of the README did not print what the terminal's first screen has "
+                         f"(main of ormaos-python is no longer the pinned commit?):\n{said}")
+    return {"seconds": seconds, "date": datetime.date.today().isoformat(),
+            "machine": f"{platform.system()} {platform.machine()}, Python {platform.python_version()}"}
+
+
+# ---------------------------------------------------------------- the benchmark
+
+
+def knows2():
+    """Run 1 of `none` and of `ormaos` on order-sync in the most recent
+    controlled knows2 run, and that run's numbers, from its results files."""
+    bench = load(REPO / "site" / "benchmarks" / "build.py", "bench_build")
+    bench.check_harness()
+    h = bench.runners()
+    earlier = [bench.KnowsRun(folder, bench.ARMS4, h) for folder in bench.results_folders(bench.KNOWS2)]
+    controlled = [run for run in (bench.HarnessRun(folder, bench.ARMS4, h)
+                                  for folder in bench.harness_folders(bench.HARNESS_KNOWS2))
+                  if run.complete and not run.test]
+    if not controlled:
+        raise SystemExit("no complete knows2 run of the harness")
+    k2 = controlled[-1]
+    sit = next(s for s in bench.knows2_situations(earlier + controlled, h, k2) if s.name == "order-sync")
+    group = next(g for g in sit.groups if g.run is k2)
+
+    def column(arm):
+        r = sit.first_run(arm, group)
+        cwd, steps = bench.steps_of(r)
+        answers = [(q["id"], *bench.outcome_of(r, q["id"])) for q in sit.questions]
+        nulls = [qid for qid, kind, _ in answers if kind == "null"]
+        words = ""
+        if nulls:
+            said = k2.last_text(r) or ""
+            parts = [x for x in re.split(r"\n\s*\n", said) if any(re.search(rf"\b{q}\b", x) for q in nulls)]
+            words = "\n\n".join(parts) if parts else said
+        return {"arm": arm, "run": r["run"], "score": r["score"], "tool_calls": r["tool_calls"],
+                "seconds": r["wall_seconds"], "tokens": h.base.bench_run.tokens_of(r),
+                "commands": [bench.shown_command(s, cwd) for s in steps], "answers": answers, "nulls": nulls,
+                "words": words, "stream": bench.stream_url(r)}
+
+    arms = {}
+    for arm in k2.arms:
+        low, high = k2.interval(arm)
+        arms[arm] = {"runs": len(k2.of(arm)), "mean": k2.mean(arm), "low": low, "high": high,
+                     **k2.outcome_counts(arm)}
+    pairs = bench.overlapping({a: k2.interval(a) for a in k2.arms})
+    return {
+        "bench": bench, "date": k2.date, "environment": k2.environment, "agents": k2.agents,
+        "folder": bench.rel(k2.folder), "folder_url": bench.tree(k2.commit, k2.folder),
+        "tasks": len(k2.names), "records": len(k2.records), "arms": arms,
+        "overlap": bench.overlap_sentence(pairs, k2.arms), "happened": " ".join(sit.happened),
+        "questions": sit.questions, "case": sit.url, "means": {a: sit.mean(a, group) for a in ("none", "ormaos")},
+        "per_arm": len(sit.of("none", group)), "columns": [column("none"), column("ormaos")],
+    }
+
+
+# ---------------------------------------------------------------- the page
+
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def md(text):
+    """A line of Markdown as HTML: `code`, links, bold."""
+    def one(found):
+        if found.group(1):
+            return f"<code>{esc(found.group(2))}</code>"
+        if found.group(3):
+            return f'<a href="{esc(found.group(4))}">{esc(found.group(3))}</a>'
+        return f"<b>{esc(found.group(5))}</b>"
+    pattern = re.compile(r"(`+)(.+?)\1|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*")
+    out, at = [], 0
+    for found in pattern.finditer(text):
+        out.append(esc(text[at:found.start()]))
+        out.append(one(found))
+        at = found.end()
+    out.append(esc(text[at:]))
+    return "".join(out)
+
+
+def n(count, one, many=None):
+    return f"{count} {one if count == 1 else many or one + 's'}"
+
+
+def clipped(text, lines):
+    rows = text.splitlines()
+    if len(rows) <= lines:
+        return text, 0
+    return "\n".join(rows[:lines]), len(rows) - lines
+
+
+def step_text(step):
+    return f'<span class="prompt">$ </span><span class="cmd">{esc(step["cmd"])}</span>\n' \
+           f'<span class="out">{esc(step["out"])}</span>'
+
+
+def all_outputs(scenario):
+    """Every command of a job with what it printed, closed until asked for:
+    what a reader without JavaScript has in place of the terminal."""
+    out = [f'<section class="all" data-scenario="{esc(scenario["id"])}">',
+           f'<h3>{esc(scenario["tab"])}: every command, with what it printed</h3>']
+    for node in scenario["nodes"]:
+        label = " &nbsp;then&nbsp; ".join(f'<code>{esc(step["cmd"])}</code>' for step in node["steps"])
+        is_open = " open" if node["id"] == "start" else ""
+        body = "\n".join(step_text(step) for step in node["steps"])
+        out.append(f'<details class="one" id="{esc(scenario["id"])}-{esc(node["id"])}"{is_open}>'
+                   f"<summary>{label}</summary>\n"
+                   f'<div class="term"><pre tabindex="0">{body}</pre></div>\n</details>')
+    out.append("</section>")
+    return "\n".join(out)
+
+
+def page(data, k2):
+    first, second = data["scenarios"]
+    short = data["ormaos"]["commit"][:7]
+    commit_url = f'{ORMAOS}/commit/{data["ormaos"]["commit"]}'
+    facts = second["facts"]
+    measured = data["measured"]
+    ran = sum(len(s["nodes"]) for s in data["scenarios"])
+
+    main = []
+    add = main.append
+
+    # 1. The problem
+    add('<section class="band first" aria-labelledby="top-title">')
+    add('<h1 id="top-title">Demo</h1>')
+    add('<ol class="problem">')
+    add('<li>A nightly inventory sync, <a href="' + EXAMPLES + '/tree/main/order-sync"><code>order-sync</code></a>, '
+        'prints <code>sync finished: OK</code>.</li>')
+    add("<li>In the morning the stock of some products differs from the warehouse's count.</li>")
+    add("<li>The input of that night is gone, and whoever maintains the automation, a person or a coding agent, "
+        "has only the code.</li>")
+    add("</ol>")
+    add(f'<p class="sentence">{esc(SENTENCE)}</p>')
+    add('<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2><ol>'
+        '<li><a href="#try">Try it here</a></li>'
+        '<li><a href="#agent">What a coding agent does with it</a></li>'
+        '<li><a href="#install">Try it on your machine</a></li>'
+        '<li><a href="#measured">Measured</a></li>'
+        '<li><a href="#not-yet">Not yet</a></li>'
+        "</ol></nav>")
+    add("</section>")
+
+    # 2. The terminal
+    add('<section class="band" id="try" aria-labelledby="try-title">')
+    add('<p class="kicker">No install</p>')
+    add('<h2 id="try-title">Try it here</h2>')
+    add("<p>Two scheduled jobs of a warehouse, each recorded with <code>ormaos run</code>. Every answer of Ormaos ends "
+        "with a <code>next:</code> line, the commands for the next question. Here each of them is a button that "
+        "shows what that command printed, so you go through the recording the way a coding agent does.</p>")
+    add('<ul class="rows">')
+    add(f'<li><b>order-sync</b> (inventory): a fresh copy of the job after <code>./reset.sh</code>, then one run. '
+        f"A second run, <code>{esc(first['facts']['second'])}</code>, has the lines of one function.</li>")
+    add(f'<li><b>freight-quote</b> (two nights): the job quotes the freight of tomorrow\'s shipments from a '
+        f"carrier's rate API. The first run is the night before last, {facts['shipments'][0]} shipments, with "
+        f"{facts['used'][0]} of the account's {facts['calls_per_day']} calls of the day used when it started; the "
+        f"second is last night, {facts['shipments'][1]} shipments, with {facts['used'][1]} used. "
+        "<code>ormaos diff r1 r2</code> compares them.</li>")
+    add("</ul>")
+    add('<div class="wide">')
+    add('<div class="term demo-term" id="terminal" hidden>')
+    add('<div class="code-bar tabs" role="tablist" aria-label="The job">'
+        + "".join(f'<button type="button" role="tab" class="tab" id="tab-{esc(s["id"])}" data-scenario="{esc(s["id"])}" '
+                  f'aria-controls="screen" aria-selected="{"true" if i == 0 else "false"}"'
+                  f'{"" if i == 0 else " tabindex=\"-1\""}>{esc(s["tab"])} <span>{esc(s["what"])}</span></button>'
+                  for i, s in enumerate(data["scenarios"]))
+        + "</div>")
+    add('<div class="tools"><button type="button" class="tool" id="back" disabled>Back</button>'
+        '<button type="button" class="tool" id="restart" disabled>First screen</button>'
+        '<span class="count" id="count"></span></div>')
+    add('<div class="screen" id="screen" role="tabpanel" tabindex="-1" aria-live="polite"></div>')
+    add('<div class="also" id="also"></div>')
+    add('<details class="seen" id="seen"><summary>Commands seen</summary><ol></ol></details>')
+    add("</div>")
+    add('<div id="all-outputs">')
+    add('<p class="caption" id="all-note">The terminal needs JavaScript and <code>terminal.json</code>. Without them, '
+        "the same commands are below, each with what it printed.</p>")
+    for scenario in data["scenarios"]:
+        add(all_outputs(scenario))
+    add("</div>")
+    add(f'<p class="caption">Nothing here is typed: '
+        f'<a href="{EXAMPLES}/blob/main/site/demo/build.py"><code>site/demo/build.py</code></a> installed '
+        f'ormaos-python {esc(data["ormaos"]["version"])} at commit <a href="{commit_url}"><code>{short}</code></a> on '
+        f'Python {esc(data["python"])}, {esc(data["system"])}, ran the two jobs and then {ran - 2} commands, the '
+        f'ones of the <code>next:</code> lines, breadth first, up to {data["limit"]} per job. A command shown without '
+        "a button was not run for this page. Durations, times of day, sizes and port numbers are written as "
+        f'<code>…</code>, the folder of the build as <code>{esc(SHOWN_AS)}</code> and the folder of Python\'s '
+        f'standard library as <code>{esc(STDLIB)}</code>. The whole of it is in '
+        '<a href="terminal.json"><code>terminal.json</code></a>.</p>')
+    add("</div>")
+    add("</section>")
+
+    # 3. The agent
+    none, ormaos = k2["columns"]
+    add('<section class="band" id="agent" aria-labelledby="agent-title">')
+    add('<p class="kicker">From a controlled benchmark run</p>')
+    add('<h2 id="agent-title">What a coding agent does with it</h2>')
+    add(f"<p>The same job on the morning after a night run, in the benchmark knows2: {md(k2['happened'])}</p>")
+    add(f"<p>A coding agent ({', '.join(md('`' + a + '`') for a in k2['agents'])}) got that folder and "
+        f"{len(k2['questions'])} questions about what happened in that execution, to answer with a value or with "
+        "<code>null</code>. In the arm <code>none</code> it had the folder; in the arm <code>ormaos</code>, the folder "
+        f"and the recording of that night. Below is run 1 of each, always run 1, from the run of {esc(k2['date'])} "
+        f"({esc(k2['environment'])}).</p>")
+    add('<div class="wide"><div class="sbs">')
+    for col in (none, ormaos):
+        counts = {kind: sum(1 for _, k, _ in col["answers"] if k == kind) for kind in ("right", "null", "wrong")}
+        add(f'<article class="arm" aria-labelledby="arm-{col["arm"]}">')
+        add(f'<h3 id="arm-{col["arm"]}"><code>{esc(col["arm"])}</code>, run {col["run"]}</h3>')
+        add(f'<p class="meta">{counts["right"]} right, {counts["null"]} null, {counts["wrong"]} wrong · '
+            f'{n(col["tool_calls"], "tool call")} · {col["tokens"]:,} tokens · {col["seconds"]:.0f} s · '
+            f'<a href="{esc(col["stream"])}">its stream</a></p>')
+        add(f'<p class="part">The commands it ran, in order ({len(col["commands"])})</p>')
+        add('<ol class="ran">')
+        for command in col["commands"]:
+            text, more = clipped(command, 3)
+            note = f"… {n(more, 'more line')}" if more else ""
+            if len(text) > 240:
+                note = f"… {n(len(command) - 240, 'more character')}"
+                text = text[:240]
+            note = f'<span class="more">{note}</span>' if note else ""
+            add(f"<li><pre>{esc(text)}</pre>{note}</li>")
+        add("</ol>")
+        if col["nulls"]:
+            add(f'<p class="part">Its own words on {esc(", ".join(col["nulls"]))}</p>')
+            add(f'<blockquote class="words">{esc(col["words"])}</blockquote>')
+        add("</article>")
+    add("</div></div>")
+    add('<div class="table-wrap"><table class="answers">')
+    add('<thead><tr><th scope="col">Question</th><th scope="col"><code>none</code></th>'
+        '<th scope="col"><code>ormaos</code></th></tr></thead><tbody>')
+    marks = {"right": "✓", "null": "∅", "wrong": "✗"}
+    for i, q in enumerate(k2["questions"]):
+        cells = "".join(f'<td class="mark {col["answers"][i][1]}"><span aria-hidden="true">'
+                        f'{marks[col["answers"][i][1]]}</span> {col["answers"][i][1]}</td>' for col in (none, ormaos))
+        add(f'<tr><td><b>{esc(q["id"])}</b> {esc(q["question"])}</td>{cells}</tr>')
+    add("</tbody></table></div>")
+    add(f"<p>Graded against an oracle: a second execution of the job with counters, never the recording. Over the "
+        f"{k2['per_arm']} runs of each arm on this job, the mean score was {k2['means']['none']:.2f} with "
+        f"<code>none</code> and {k2['means']['ormaos']:.2f} with <code>ormaos</code>. The questions with the oracle's "
+        f'answers, the prompts, the other two arms and every run are on <a href="{esc(k2["case"])}">the page of this '
+        'case</a>; the other jobs and the method, on <a href="/benchmarks/">the benchmarks</a>.</p>')
+    add("</section>")
+
+    # 4. Install
+    install = data["install"]
+    add('<section class="band" id="install" aria-labelledby="install-title">')
+    add('<p class="kicker">Three commands</p>')
+    add('<h2 id="install-title">Try it on your machine</h2>')
+    add(f"<p>You need {esc(install['needs'])} and git. Tested on Linux. Ormaos is installed from GitHub into a virtual "
+        "environment of the job's folder, nowhere else, and nothing leaves your machine.</p>")
+    add('<figure class="code sh wrap" data-copy="all">')
+    add('<figcaption class="code-bar"><span class="code-label">Shell</span></figcaption>')
+    add('<pre tabindex="0" role="region" aria-label="Shell"><code>'
+        + "\n".join(f'<span class="cmd">{esc(c)}</span>' for c in install["commands"]) + "</code></pre>")
+    add("</figure>")
+    add("<p>The third command prints this, the first screen of the terminal above "
+        "(<code>…</code> is how long the run took):</p>")
+    add('<figure class="code term" data-copy="output">')
+    add('<figcaption class="code-bar"><span class="code-label">What it prints</span></figcaption>')
+    add('<pre tabindex="0" role="region" aria-label="What it prints"><code>'
+        + "\n".join(f'<span class="out">{esc(line)}</span>' for line in install["expected"].splitlines())
+        + "</code></pre>")
+    add("</figure>")
+    seconds = measured["seconds"]
+    add(f'<p class="caption">On the machine that built this page ({esc(measured["machine"])}, '
+        f'{esc(measured["date"])}) the three commands took {seconds[0]:.1f} s, {seconds[1]:.1f} s and '
+        f"{seconds[2]:.1f} s, {sum(seconds):.0f} s in all, measured once; the first two depend on the network. On "
+        "another Python version the number of calls and the addresses are not the same.</p>")
+    add("<h3>Then</h3>")
+    add('<ol class="steps">')
+    add('<li class="step"><h3>Read the recording</h3><p>Each answer ends with <code>next:</code>. The first one:</p>'
+        '<p class="chip" data-copy="all"><code>.venv/bin/ormaos exceptions r1:e1</code></p></li>')
+    add('<li class="step"><h3>Hand it to your coding agent</h3><p>In your project, this shows the change to '
+        "<code>AGENTS.md</code> as a diff and then adds one line to it. Without <code>--write</code> it prints the "
+        "line and touches no file.</p>"
+        '<p class="chip" data-copy="all"><code>ormaos guide --agents-md --write</code></p>'
+        '<figure class="code wrap" data-copy="all">'
+        '<figcaption class="code-bar"><span class="code-label">The line, as <code>ormaos guide --agents-md</code> '
+        "prints it</span></figcaption>"
+        f'<pre tabindex="0" role="region" aria-label="The line for AGENTS.md"><code>{esc(data["agents_md"])}</code></pre>'
+        "</figure></li>")
+    add('<li class="step"><h3>Record your own code</h3><p>With Ormaos installed in the environment of your program, '
+        "put <code>ormaos run --</code> in front of the command. The program runs unchanged and the recording is saved "
+        "in <code>.ormaos/</code> next to it.</p>"
+        '<p class="chip" data-copy="all"><code>ormaos run -- python your_script.py</code></p></li>')
+    add("</ol>")
+    add('<p>The <a href="https://docs.ormaos.com/python/quickstart/">quickstart</a> has the same steps with what '
+        "each one needs.</p>")
+    add("</section>")
+
+    # 5. Measured
+    o, no = k2["arms"]["ormaos"], k2["arms"]["none"]
+    add('<section class="band" id="measured" aria-labelledby="measured-title">')
+    add('<p class="kicker">The benchmark</p>')
+    add('<h2 id="measured-title">Measured</h2>')
+    add(f"<p>In knows2, {k2['tasks']} executions with questions written by a model that was not told about Ormaos, "
+        f"with an Ormaos recording (<code>ormaos</code>) the agent answered {o['right']} of "
+        f"{o['right'] + o['null'] + o['wrong']} questions right, over its {o['runs']} runs; with only the folder "
+        f"(<code>none</code>), {no['right']} of {no['right'] + no['null'] + no['wrong']}. Null answers: {o['null']} "
+        f"and {no['null']}. Wrong answers: {o['wrong']} and {no['wrong']}.</p>")
+    add('<div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th>'
+        '<th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th>'
+        '<th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>')
+    for arm, v in k2["arms"].items():
+        add(f'<tr><td><code>{esc(arm)}</code></td><td>{v["runs"]}</td><td>{v["mean"]:.2f}</td>'
+            f'<td>{v["low"]:.2f} to {v["high"]:.2f}</td><td>{v["right"]}</td><td>{v["null"]}</td>'
+            f'<td>{v["wrong"]}</td></tr>')
+    add("</tbody></table></div>")
+    add(f"<p>{md(k2['overlap'])} Where two intervals overlap, these runs do not show that one of the two arms scores "
+        "above the other. <code>raw</code> is a raw trace of the same execution, and <code>ormaos-values</code> a "
+        "recording with values.</p>")
+    add(f'<p class="caption">From the knows2 run of {esc(k2["date"])}, {esc(k2["environment"])}, '
+        f'{n(k2["records"], "run")}: <a href="{esc(k2["folder_url"])}"><code>{esc(k2["folder"])}</code></a>. The '
+        'method, every question and answer, what recording costs in time, and what these runs do not show are on '
+        '<a href="/benchmarks/">the benchmarks</a>.</p>')
+    add("</section>")
+
+    # 6. Not yet
+    add('<section class="band" id="not-yet" aria-labelledby="not-yet-title">')
+    add('<h2 id="not-yet-title">Not yet</h2>')
+    add(f'<p>What Ormaos does not have today, from the <a href="{ORMAOS}#not-yet">README</a> of ormaos-python at '
+        "the commit above.</p>")
+    add('<ul class="rows">')
+    for line in data["not_yet"]:
+        add(f"<li>{md(line)}</li>")
+    add("</ul>")
+    add(f'<p class="about"><a href="{ORMAOS}">ormaos-python</a> (the recorder and the command line) · '
+        f'<a href="{EXAMPLES}">ormaos-examples</a> (the two jobs, '
+        f'<a href="{EXAMPLES}/tree/main/use-cases">seven more programs</a>, the benchmarks and this page) · '
+        '<a href="https://docs.ormaos.com/">Docs</a> · Apache License. This page loads no script from another '
+        "site.</p>")
+    add("</section>")
+
+    template = TEMPLATE.read_text(encoding="utf-8")
+    if template.count("<!--main-->") != 1:
+        raise SystemExit(f"{TEMPLATE} must have <!--main--> once")
+    return template.replace("<!--main-->", "\n".join(main))
+
+
+def comparable(data):
+    """The data without what two builds may not share: the measurement, and
+    the lines of repeated I/O in `ormaos show` (see the top of this file)."""
+    data = json.loads(json.dumps(data))
+    data.pop("measured", None)
+    for scenario in data["scenarios"]:
+        for node in scenario["nodes"]:
+            for step in node["steps"]:
+                if step["cmd"].startswith("ormaos show"):
+                    step["out"] = "\n".join(line for line in step["out"].splitlines()
+                                            if not re.match(r"io: \d+x ", line))
+    return data
+
+
+def dumped(data):
+    return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--check", action="store_true",
+                        help="exit 1 if docs/index.html and docs/terminal.json are not a fresh build")
+    parser.add_argument("--measure", action="store_true", help="time the three install commands again")
+    parser.add_argument("--page-only", action="store_true",
+                        help="write the page again from the committed terminal.json, running nothing")
+    args = parser.parse_args(argv)
+
+    old = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else None
+    if args.page_only:
+        if old is None:
+            raise SystemExit(f"{DATA} is not there")
+        PAGE.write_text(page(old, knows2()), encoding="utf-8")
+        print(f"wrote {PAGE.relative_to(REPO)} from {DATA.relative_to(REPO)}")
+        return 0
+    if args.check:
+        if old is None:
+            print(f"{DATA.relative_to(REPO)} is not there")
+            return 1
+        if old["python"] != platform.python_version():
+            print(f"the committed files were built on Python {old['python']}, this is "
+                  f"{platform.python_version()}: addresses and counts depend on the version")
+            return 1
+    data = terminal()
+    if args.measure and not args.check:
+        data["measured"] = measure(data)
+    elif old and "measured" in old:
+        data["measured"] = old["measured"]
+    else:
+        raise SystemExit("no measurement yet: run with --measure")
+    k2 = knows2()
+    text = page(data, k2)
+    if not args.check:
+        DATA.write_text(dumped(data), encoding="utf-8")
+        PAGE.write_text(text, encoding="utf-8")
+        for s in data["scenarios"]:
+            print(f"{s['id']}: {len(s['nodes'])} screens, {len(s['left'])} commands of next: lines not run")
+        print(f"wrote {PAGE.relative_to(REPO)} and {DATA.relative_to(REPO)}")
+        return 0
+    changed = []
+    fresh, committed = comparable(data), comparable(old)
+    if fresh != committed:
+        changed.append(DATA)
+        for key in fresh:
+            if key != "scenarios" and fresh[key] != committed.get(key):
+                print(f"{key}: {fresh[key]!r} in a fresh build, {committed.get(key)!r} committed")
+        for new, was in zip(fresh["scenarios"], committed["scenarios"]):
+            for a, b in zip(new["nodes"], was["nodes"]):
+                if a != b:
+                    print(f"{new['id']}, first screen that differs: {a['steps'][0]['cmd']}")
+                    for x, y in zip(a["steps"][0]["out"].splitlines(), b["steps"][0]["out"].splitlines()):
+                        if x != y:
+                            print(f"  fresh:     {x}\n  committed: {y}")
+                            break
+                    break
+    if dumped(old) != DATA.read_text(encoding="utf-8"):
+        changed.append(DATA)
+        print(f"{DATA.relative_to(REPO)} is not written the way the build writes it")
+    text = page(old, k2)
+    for path in dict.fromkeys(changed):
+        print(f"{path.relative_to(REPO)}: not as a fresh build writes it")
+    if changed:
+        print("run: python3 site/demo/build.py")
+        return 1
+    print("docs/index.html and docs/terminal.json are a fresh build")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

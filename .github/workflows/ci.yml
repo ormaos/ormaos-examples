@@ -81,8 +81,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Check the page and its recordings
+      - name: Check the page against terminal.json
         run: python3 .github/scripts/check_docs.py docs
+      # Addresses and counts depend on the Python version, so this runs on the
+      # Python that built docs/terminal.json: the one of Ubuntu, /usr/bin/python3.
+      - name: Check that the demo page and its terminal are a fresh build (installs ormaos-python at the pinned commit)
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -c "import ensurepip" 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q python3-venv; }
+          /usr/bin/python3 site/demo/build.py --check
       - name: Check the harness's results folders, and that the benchmark pages are a fresh build of the results files
         run: python3 site/benchmarks/build.py --check
 

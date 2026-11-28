@@ -2,15 +2,17 @@
 
     python3 .github/scripts/check_docs.py docs
 
-- the recordings exist, are asciinema v2 recordings, output only, and the
-  text under each one is the whole recording;
+- every screen of the terminal (terminal.json) is on the page as text, and
+  every button of the terminal leads to a screen that exists;
+- a recording the page plays exists, is an asciinema v2 recording, output
+  only, and the text under it is the whole recording;
 - every block of commands that names a file of this repository has each of
   its lines in it;
-- every row of the results table is a row of the table in the report it
+- every row of a results table is a row of the table in the report it
   names, and every number of a paragraph that names a file is in that file;
 - every block has a copy button;
-- the only thing the page loads from another site is the pinned asciinema
-  player, with an integrity hash;
+- the page loads nothing from another site, except the pinned asciinema
+  player, with an integrity hash, when it plays a recording;
 - the public sentence is on the page, and no other em dash is.
 
 Exit code 1 and one line per problem. Standard library only.
@@ -127,8 +129,29 @@ def check_page(page, ran, problems):
         text,
         re.S,
     )
-    if text.count("<pre") != len(figures):
+    # Outside a code block, a <pre> is what a command of the terminal printed
+    # (site/demo/build.py writes those from terminal.json) or a command an
+    # agent ran.
+    generated = len(re.findall(r'<div class="term"><pre tabindex="0">|<li><pre>', text))
+    if text.count("<pre") != len(figures) + generated:
         say("a <pre> is not inside a code block with a copy button")
+    terminal = page.parent / "terminal.json"
+    if 'id="terminal"' in text:
+        if not terminal.is_file():
+            say("the terminal has no terminal.json next to the page")
+        else:
+            data = json.loads(terminal.read_text(encoding="utf-8"))
+            for scenario in data["scenarios"]:
+                ids = {node["id"] for node in scenario["nodes"]}
+                if "start" not in ids or not set(scenario["index"].values()) <= ids or not set(scenario["also"]) <= ids:
+                    say(f"terminal.json, {scenario['id']}: a button leads to a screen that is not there")
+                for node in scenario["nodes"]:
+                    if f'id="{scenario["id"]}-{node["id"]}"' not in text:
+                        say(f"terminal.json, {scenario['id']}: {node['steps'][0]['cmd']!r} is not on the page as text")
+                    for step in node["steps"]:
+                        counts["blocks"] += 1
+                        if html.escape(step["out"], quote=True) not in text:
+                            say(f"terminal.json, {scenario['id']}: what {step['cmd']!r} printed is not on the page")
     for attrs, body in figures:
         if "data-copy=" not in attrs:
             say("a code block has no data-copy")
