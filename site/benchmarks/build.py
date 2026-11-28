@@ -2190,7 +2190,7 @@ class FixRun:
         self.report = (folder / "report.md").read_text(encoding="utf-8")
         self.arms = [a for a in ARMS4 if any(r["arm"] == a for r in self.first)]
         readme = (BENCH / "README.md").read_text(encoding="utf-8")
-        table = re.search(r"\| Bug \| The job \| The kind of bug \|\n\|.*?\n((?:\|.*\n)+)", readme).group(1)
+        table = re.search(r"\| Case \| The job \| How its behaviour differs from its README \|\n\|.*?\n((?:\|.*\n)+)", readme).group(1)
         self.cases = []
         for line in table.splitlines():
             name, job, _ = [c.strip() for c in line.strip("|").split("|")]

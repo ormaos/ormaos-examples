@@ -2672,8 +2672,8 @@ code: git commit not read (the working directory is not inside a git repository)
 io: 137 events (file 81, sqlite 30, http 26)
 io: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]
 io: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]
-io: 26x file write data/carrier.json from carrier.py:70  [r1:i8]
 io: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r1:i4]
+io: 26x file write data/carrier.json from carrier.py:70  [r1:i8]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r1:i111]
 logs: 2 logging records (INFO 2), 2 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)

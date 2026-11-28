@@ -87,8 +87,16 @@ def main(argv=None):
     parser.add_argument("--create", action="store_true", help="make a new, empty database")
     parser.add_argument("--booked", help="a CSV of what the carrier charged")
     args = parser.parse_args(argv)
-    conn = connect(args.db, create=args.create)
-    show(conn, args.booked)
+    try:
+        conn = connect(args.db, create=args.create)
+    except FileNotFoundError as exc:
+        print(f"quotes: {exc}", file=sys.stderr)
+        return 2
+    try:
+        show(conn, args.booked)
+    except FileNotFoundError:
+        print(f"quotes: no bookings at {args.booked}", file=sys.stderr)
+        return 2
     conn.close()
     return 0
 

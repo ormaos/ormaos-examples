@@ -163,8 +163,13 @@ def main(argv=None):
         print(f"inventory: {exc}", file=sys.stderr)
         return 2
     if args.count:
+        try:
+            rows = compare_with_count(conn, args.count)
+        except FileNotFoundError:
+            print(f"inventory: no count at {args.count}", file=sys.stderr)
+            return 2
         print(f"{'SKU':<10} {'ITEM':<22} {'ON HAND':>7} {'COUNTED':>7} {'DIFF':>5}")
-        for sku, name, on_hand, counted in compare_with_count(conn, args.count):
+        for sku, name, on_hand, counted in rows:
             diff = on_hand - counted
             print(f"{sku:<10} {name:<22} {on_hand:>7} {counted:>7} {diff:>+5}")
         conn.close()

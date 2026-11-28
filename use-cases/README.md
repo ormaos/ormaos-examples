@@ -40,4 +40,6 @@ It prints every question with its answer, then the command of `demo.txt` with it
 .venv/bin/python web-backend/scenario.py /tmp/web-backend-new --update     # write questions.json and demo.txt again
 ```
 
+The committed `demo.txt` files were written with Python 3.14 and ormaos-python `ac4db10`. The address of a call depends on the Python version: in `web-backend`, the call `list_orders` is `r1:c10` on Python 3.14 and `r1:c9` on 3.12 and 3.13. `scenario.py` finds the call by its function name each time and prints the command it ran; `--check` compares the answers, not `demo.txt`. Ports, durations, temporary paths and commit ids in a `demo.txt` are those of the run that wrote it.
+
 For `ml-training`, the CPU build of torch is enough: add `--extra-index-url https://download.pytorch.org/whl/cpu` to the `pip install`.

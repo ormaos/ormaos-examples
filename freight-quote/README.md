@@ -33,11 +33,13 @@ Options: `--shipments PATH` for another dispatch list, `--db PATH` for another d
 
 ## Checking the quotes against the bookings
 
-When the shipments are booked, the carrier confirms what it charges, and the bookings desk exports a CSV with the columns `shipment_id` and `charged_cents`. To see it next to the quotes:
+When the shipments are booked, the carrier confirms what it charges, and the bookings desk exports a CSV with the columns `shipment_id` and `charged_cents`. `reset.sh` does not make one: it comes from the bookings desk. With the export saved as `data/booked.csv`, to see it next to the quotes:
 
 ```bash
 python3 quotes.py --booked data/booked.csv
 ```
+
+It prints every quote, and for a booked shipment what the carrier charged and the difference. When there is no file at that path, it prints `quotes: no bookings at data/booked.csv` and exits 2.
 
 ## How it is built
 
