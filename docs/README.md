@@ -55,7 +55,7 @@ The site is a Cloudflare Pages project named `ormaos-demo`, connected to this re
 - only `main` is deployed; other branches and pull requests are not;
 - every push to `main` starts a deployment: the workflow [`deploy-demo.yml`](../.github/workflows/deploy-demo.yml) calls the project's deploy hook, whose address is the repository secret `DEMO_DEPLOY_HOOK`. It is live in under a minute.
 
-Visitors read it at `https://ormaos.com/demo/`. A small Worker, `ormaos-demo-proxy`, on the route `ormaos.com/demo*`, passes each request to the Pages project; its source is in the site's repository ([`demo-proxy/`](https://github.com/ormaos/ormaos-site/tree/main/demo-proxy)). Every path in `index.html` is relative, so the page works below `/demo/` as it does at the root of a local server. `https://demo.ormaos.com` redirects to `https://ormaos.com/demo/` (a redirect rule in the `ormaos.com` zone).
+Visitors read it at `https://ormaos.com/demo/`. A small Worker, `ormaos-demo-proxy`, on the routes `ormaos.com/demo*` and `ormaos.com/benchmarks*`, passes each request to the Pages project; its source and how it is deployed are in [`deploy/ormaos-demo-proxy/`](../deploy/ormaos-demo-proxy/). Every path in `index.html` is relative, so the page works below `/demo/` as it does at the root of a local server. `https://demo.ormaos.com` redirects to `https://ormaos.com/demo/` (a redirect rule in the `ormaos.com` zone).
 
 **To check what is served** after a push:
 

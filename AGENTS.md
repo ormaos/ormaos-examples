@@ -29,6 +29,8 @@ A scheduled Python job that quotes the freight of tomorrow's shipments.
 - Other code paths that also change a price and are correct: the volume weight, the half-kilo rounding, the express factor, the minimum charge. Nothing in `freight-quote/` says where the bug is.
 - `scenarios/two_nights.py` builds, in a new folder, the morning after a good night and a bad night; with `--record`, both runs are recorded with Ormaos (`r1`, `r2`), for `ormaos diff`.
 
+`scenarios/README.md` says what each scenario plays and how to run it; keep it in step with the two scripts.
+
 ## One program per kind of developer: `use-cases/`
 
 Seven small programs: `web-backend` (FastAPI, SQLite), `data-pipeline` (pandas), `notebook` (Jupyter, nbclient), `ml-training` (PyTorch on CPU), `rl-env`, `ai-app` (a local stand-in for a model API) and `agent-change` (a repository and a change an agent made).
@@ -37,6 +39,7 @@ Seven small programs: `web-backend` (FastAPI, SQLite), `data-pipeline` (pandas),
 - Each has one execution in which something happened that its output does not say. `scenario.py` records it with Ormaos; `questions.json` has 5 to 8 factual questions about what happened, and `demo.txt` one `ormaos` command with its output.
 - The answer of every question is computed by an independent oracle in `scenario.py` (a second execution under `sys.settrace`, counters), never by reading the recording. `scenario.py <folder> --check` compares with the committed answers; CI runs it.
 - The questions ask what happened, not whether it should have: Ormaos shows, the reader decides.
+- The committed `demo.txt` files are written with Python 3.14; the address of a call depends on the Python version, and `use-cases/README.md` says so.
 
 ## The demo page: `docs/`
 
@@ -49,10 +52,15 @@ A static page that shows, without installing anything:
 
 `site/demo/build.py` writes `docs/index.html` and `docs/terminal.json` from `site/demo/page.html` (the style, the header, the footer and the scripts), from real runs of ormaos-python at the commit pinned in the build, and from the results files. Never edit the two files in `docs/` by hand, and never type an output: change the build or the template and run it again. CI runs it with `--check`. The benchmark pages take their style, header and footer from `docs/index.html`, so run `python3 site/benchmarks/build.py` after it.
 
+## The Worker in front of the pages: `deploy/ormaos-demo-proxy/`
+
+`index.js` is the source of the Cloudflare Worker `ormaos-demo-proxy`, on the routes `ormaos.com/demo*` and `ormaos.com/benchmarks*`; it passes each request to the Pages project that publishes `docs/`. It is a byte-for-byte copy of the file in the site's repository and is deployed by hand; its README has the routes and the command. Change it in both places or in neither.
+
 ## Rules
 
 - No secrets in any file. No tracking scripts, no analytics, no third-party scripts. A page that plays an asciinema recording may load the asciinema player from a pinned CDN version; no page does today.
 - Describe Ormaos only with the public sentence: "Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you." No numbers that were not measured. No future plans.
+- Text a reader of the project sees (the top README, the prose of `agent-bench/README.md`, every page built by `site/`) describes and does not judge: a case of the `fix` benchmark is a program whose behaviour differs from its README. The benchmark name `fix`, the folder `agent-bench/bugs/`, metric names (`fixed`, right / null / wrong), task texts quoted verbatim and committed results files stay as they are.
 - Never `push --force`, never publish anywhere, never delete outside the repository.
 - Small commits in English, imperative mood.
 
