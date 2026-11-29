@@ -77,4 +77,4 @@ With `--record` the night before last is `r1` and last night is `r2` in `.ormaos
 
 ## `casts/`
 
-Scripts that type commands in a terminal for an `asciinema rec` recording. `home.sh` is the script of the recording on the home page of ormaos.com; [`docs/README.md`](../docs/README.md) says how it is recorded. The others (`human.sh`, `diff.sh`, `agent.sh` with `isolated.sh` and `render.py`) made the recordings that an earlier demo page played; no page plays them today. The header of each script says in which folder to run it.
+Scripts that type commands in a terminal for an `asciinema rec` recording. The recording on the home page of ormaos.com is made by `tools/record_home.py` in the site's repository. These scripts (`human.sh`, `diff.sh`, `agent.sh` with `isolated.sh` and `render.py`) made the recordings that an earlier demo page played; no page plays them today. The header of each script says in which folder to run it.

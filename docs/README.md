@@ -69,8 +69,4 @@ The two sums are the same. The deployments and their logs are in the Cloudflare 
 
 ## The recording of the home page
 
-This page plays no recording. The one the home page of ormaos.com plays, `casts/home.cast` in the site's repository, is a real run, recorded with `asciinema rec` and never edited, in a fresh copy of `order-sync` with Ormaos installed in `.venv` and `./reset.sh` run; its script is in [`scenarios/casts/`](../scenarios/casts/):
-
-```bash
-asciinema rec --cols 80 --rows 24 -c /path/to/scenarios/casts/home.sh home.cast
-```
+This page plays no recording. The one the home page of ormaos.com plays, `casts/home.cast` in the site's repository, is recorded by `tools/record_home.py` in that repository.
