@@ -156,8 +156,26 @@ a:hover {
   flex: none;
 }
 
-/* On a narrow screen the GitHub link is its mark alone. */
-@media (max-width: 26rem) {
+/* Below 46rem the full bar does not fit. The header keeps Docs, Demo and
+   Benchmarks as text, the GitHub link as its mark alone and the theme as one
+   button that switches to the other; the contact link is in the footer only.
+   Every target is at least 40px. */
+.theme-toggle {
+  display: none;
+}
+
+@media (max-width: 46rem) {
+  .site-header nav { gap: 8px; }
+  .nav-links { gap: clamp(4px, (100vw - 330px) / 4, 12px); }
+
+  .nav-links a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
   .nav-github span {
     position: absolute;
     width: 1px;
@@ -167,22 +185,44 @@ a:hover {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
 
-/* On a narrow screen the contact link is in the footer only. */
-@media (max-width: 26rem) {
   .nav-links a[href="/contact"],
-  .nav-links a[href$="ormaos.com/contact"] { display: none; }
+  .nav-links a[href$="ormaos.com/contact"],
+  .nav-links .theme-switch { display: none; }
+
+  .theme-toggle:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+  }
 }
 
-/* Below 30rem the links and the theme switch sit closer, and the GitHub
-   link, which the footer also has, is left out. */
-@media (max-width: 30rem) {
-  .site-header nav { gap: 12px; }
-  .nav-links { gap: 10px; }
-  .nav-links .nav-github { display: none; }
-  .theme-switch button { padding-inline: 6px; }
+/* Under 360px the links are smaller, so the bar still fits on one line. */
+@media (max-width: 22.4rem) {
+  .site-header nav { font-size: 14px; }
 }
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.theme-toggle:hover {
+  background: var(--panel);
+}
+
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
 
 /* Theme: a two-option switch, the current one filled. */
 .theme-switch {
