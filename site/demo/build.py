@@ -528,7 +528,7 @@ def page(data, k2):
     add('<dl class="numbers">')
     add(f'<div><dt>exceptions caught and never seen. One command shows them: '
         f'<code>{esc(first["nodes"][0]["steps"][0]["cmd"])}</code></dt><dd>{first["facts"]["swallowed"]}</dd></div>')
-    add(f'<div><dt>right answers of a coding agent about this job, alone and with the recording: run 1 of each in '
+    add(f'<div><dt>right answers of a coding agent about one night of this job, alone and with the recording: run 1 of each in '
         f'<a href="/benchmarks/knows2/">our benchmark</a></dt>'
         f'<dd>{right[0]} <span aria-hidden="true">→</span><span class="visually-hidden">then</span> {right[1]} '
         f"<small>of {asked}</small></dd></div>")
