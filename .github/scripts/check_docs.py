@@ -3,7 +3,8 @@
     python3 .github/scripts/check_docs.py docs
 
 - every screen of the terminal (terminal.json) is on the page as text, and
-  every button of the terminal leads to a screen that exists;
+  every button of the terminal and every step of its suggested path leads
+  to a screen that exists;
 - a recording the page plays exists, is an asciinema v2 recording, output
   only, and the text under it is the whole recording;
 - every block of commands that names a file of this repository has each of
@@ -132,7 +133,7 @@ def check_page(page, ran, problems):
     # Outside a code block, a <pre> is what a command of the terminal printed
     # (site/demo/build.py writes those from terminal.json) or a command an
     # agent ran.
-    generated = len(re.findall(r'<div class="term"><pre tabindex="0">|<li><pre>', text))
+    generated = len(re.findall(r'<div class="term"><pre tabindex="0">|<pre class="full" tabindex="0">', text))
     if text.count("<pre") != len(figures) + generated:
         say("a <pre> is not inside a code block with a copy button")
     terminal = page.parent / "terminal.json"
@@ -145,6 +146,11 @@ def check_page(page, ran, problems):
                 ids = {node["id"] for node in scenario["nodes"]}
                 if "start" not in ids or not set(scenario["index"].values()) <= ids or not set(scenario["also"]) <= ids:
                     say(f"terminal.json, {scenario['id']}: a button leads to a screen that is not there")
+                for hop in scenario.get("path", []):
+                    if hop["node"] not in ids or scenario["index"].get(hop["cmd"]) != hop["node"]:
+                        say(f"terminal.json, {scenario['id']}: the suggested path has {hop['cmd']!r}, which is not a screen")
+                    elif f'href="#{scenario["id"]}-{hop["node"]}"' not in text:
+                        say(f"terminal.json, {scenario['id']}: {hop['cmd']!r} of the suggested path is not on the page")
                 for node in scenario["nodes"]:
                     if f'id="{scenario["id"]}-{node["id"]}"' not in text:
                         say(f"terminal.json, {scenario['id']}: {node['steps'][0]['cmd']!r} is not on the page as text")
