@@ -16,6 +16,13 @@ Nothing on the page is typed where it can be produced:
 - What a coding agent did: run 1 of `none` and of `ormaos` on order-sync,
   from the results files of the most recent controlled knows2 run, read with
   the functions of site/benchmarks/build.py. The numbers of that run too.
+- The top of the page: the title has the number of orders the recorded run
+  of order-sync skipped, and the three large numbers are the exceptions that
+  run swallowed, the right answers of run 1 of each of the two arms, and the
+  time the three install commands took.
+- The suggested path above the terminal: its commands are taken from the
+  `next:` lines of the recording, and the build fails when what one of them
+  printed no longer has what the page says it shows.
 - The three install commands and the "Not yet" list: from the README of
   ormaos-python at the pinned commit (the package's metadata holds it).
 
@@ -63,11 +70,12 @@ DATA = DOCS / "terminal.json"
 TEMPLATE = HERE / "page.html"
 
 ORMAOS = "https://github.com/ormaos/ormaos-python"
-ORMAOS_COMMIT = "ac4db102d3465dc4154d403a2c3dc425cfc42a49"
+ORMAOS_COMMIT = "0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6"
 EXAMPLES = "https://github.com/ormaos/ormaos-examples"
 SITE = "https://ormaos.com"
 SENTENCE = ("Ormaos records and shows what happened inside your Python execution — "
             "the runtime context for your agent and for you.")
+VIDEO = ""  # the address of the 3-minute video: with one, the top of the page has a line that links to it
 LIMIT = 60  # reading commands per job
 SHOWN_AS = "/tmp/demo"  # how the folder of the build is written
 STDLIB = "/usr/lib/python{}.{}".format(*sys.version_info)  # and that of Python's standard library
@@ -184,10 +192,36 @@ def order_sync(work):
         if step["exit"]:
             raise SystemExit(f"order-sync: {step['cmd']} exited with {step['exit']}:\n{step['out']}")
     nodes, index, also, left = walk(folder, [first], [again, "ormaos path r2:e1", "ormaos list"])
+    printed = [line for line in first["out"].splitlines() if not line.startswith("ormaos: ")]
+    swallowed = re.search(r"\((\d+) swallowed\)", first["out"])
+    if printed != ["sync finished: OK"] or not swallowed:
+        raise SystemExit(f"order-sync: the first run no longer prints only OK, with swallowed exceptions:\n{first['out']}")
+    out = {node["steps"][0]["cmd"]: node["steps"][0]["out"] for node in nodes[1:]}
+    # The suggested path: the first command of the run's `next:` line, then
+    # the `logs` and the `io` of the call that handled the exception.
+    raised = first["next"][0] if first["next"] else ""
+    if not raised.startswith("ormaos exceptions ") or raised not in index:
+        raise SystemExit(f"order-sync: the run's `next:` line no longer starts with an exception: {first['next']}")
+    after = next_of(out[raised])
+    logs = next((c for c in after if c.startswith("ormaos logs ") and c in index), None)
+    io = next((c for c in after if c.startswith("ormaos io ") and c in index), None)
+    if not logs or not io:
+        raise SystemExit(f"order-sync: {raised} no longer leads to `logs` and to `io`: {after}")
+    skipped = re.search(r'^\s*(\d+)x WARNING \S+ "order %s skipped: %s"\s+dropped by the level', out[logs], re.M)
+    shows = [(raised, "where it was raised and caught", ("raised at", "handled at"), out[raised]),
+             (logs, "the warnings the level dropped", ("WARNING", "dropped by the level"), out[logs]),
+             (io, "what reached the database", ("sqlite", "UPDATE stock"), out[io])]
+    for command, what, words, text in shows:
+        if not all(word in text for word in words):
+            raise SystemExit(f"order-sync: {command} no longer shows {what}:\n{text}")
+    if not skipped or skipped.group(1) != swallowed.group(1):
+        raise SystemExit(f"order-sync: the skipped orders are no longer one warning per swallowed exception:\n{out[logs]}")
     scenario = {
         "id": "order-sync", "tab": "order-sync", "what": "inventory",
         "nodes": nodes, "index": index, "also": also, "left": left,
-        "facts": {"reset": reset["out"], "second": again["cmd"]},
+        "facts": {"reset": reset["out"], "second": again["cmd"], "said": printed[0],
+                  "swallowed": int(swallowed.group(1)), "skipped": int(skipped.group(1))},
+        "path": [{"cmd": command, "node": index[command], "what": what} for command, what, _, _ in shows],
     }
     return scenario, folder
 
@@ -211,12 +245,16 @@ def freight_quote(work):
             raise SystemExit(f"freight-quote, {night}: the job did not finish OK:\n{step['out']}")
         steps.append(step)
     nodes, index, also, left = walk(folder, steps, ["ormaos diff r1 r2", "ormaos list"])
+    diff = next(node["steps"][0]["out"] for node in nodes if node["id"] == index["ormaos diff r1 r2"])
+    if not diff.startswith("r1 -> r2") or "none in r1" not in diff:
+        raise SystemExit(f"freight-quote: ormaos diff r1 r2 no longer shows what only the second night has:\n{diff}")
     scenario = {
         "id": "freight-quote", "tab": "freight-quote", "what": "two nights",
         "nodes": nodes, "index": index, "also": also, "left": left,
         "facts": {"shipments": [len(nights.NIGHT_BEFORE_LAST), len(nights.LAST_NIGHT)],
                   "used": [nights.USED_BEFORE["night before last"], nights.USED_BEFORE["last night"]],
                   "calls_per_day": calls},
+        "path": [{"cmd": "ormaos diff r1 r2", "node": index["ormaos diff r1 r2"], "what": "the two nights"}],
     }
     return scenario, folder
 
@@ -252,10 +290,10 @@ def terminal():
         version = folder.python("import importlib.metadata as m; print(m.version('ormaos'))").strip()
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    block = re.search(r"```bash\n(.*?)```", section_of(readme, "The demo in 3 commands"), re.S)
+    block = re.search(r"```bash\n(.*?)```", section_of(readme, "Try it in a minute"), re.S)
     commands = block.group(1).strip().splitlines()
     if len(commands) != 3:
-        raise SystemExit("the README of ormaos-python no longer has the demo in 3 commands")
+        raise SystemExit('the README of ormaos-python no longer has three commands under "Try it in a minute"')
     not_yet = [line[2:] for line in section_of(readme, "Not yet").splitlines() if line.startswith("- ")]
     needs = re.search(r"^(Python [\d.]+ or newer)\.", section_of(readme, "Install").strip(), re.M)
     return {
@@ -380,6 +418,55 @@ def md(text):
     return "".join(out)
 
 
+def md_block(text):
+    """A few lines of Markdown as HTML: paragraphs, and lists of `- ` items
+    nested by two spaces."""
+    out, depth = [], 0
+    for line in text.splitlines():
+        item = re.match(r"( *)- (.*)$", line)
+        level = len(item.group(1)) // 2 + 1 if item else 0
+        while depth > level:
+            out.append("</li></ul>")
+            depth -= 1
+        if not line.strip():
+            continue
+        if not item:
+            out.append(f"<p>{md(line.strip())}</p>")
+        elif depth < level:
+            out.append("<ul>" * (level - depth) + f"<li>{md(item.group(2))}")
+            depth = level
+        else:
+            out.append(f"</li><li>{md(item.group(2))}")
+    out.append("</li></ul>" * depth)
+    return "\n".join(out)
+
+
+WORDS = ("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve")
+SHORT = 90  # characters of a command an agent ran that are shown before it is opened
+
+
+def in_words(count):
+    return WORDS[count] if count < len(WORDS) else str(count)
+
+
+def ran_command(command, mark):
+    """One command an agent ran as a list item: one line, its first SHORT
+    characters, and the whole of it when opened. With `mark`, each call of
+    `ormaos` in it is marked, and so is the item."""
+    def marked(text):
+        if not mark:
+            return esc(text)
+        parts = re.split(r"((?<![\w.])ormaos [a-z]+)", text)
+        return "".join(f"<b>{esc(part)}</b>" if i % 2 else esc(part) for i, part in enumerate(parts))
+
+    line = re.sub(r"\s*\n\s*", " ⏎ ", command.strip())
+    short = line if len(line) <= SHORT else line[:SHORT].rstrip() + "…"
+    calls = mark and re.search(r"(?<![\w.])ormaos [a-z]+", command)
+    tag = '<span class="uses">ormaos</span>' if calls else ""
+    return (f'<li{" class=\"with\"" if calls else ""}><details><summary><code>{marked(short)}</code>{tag}</summary>'
+            f'<pre class="full" tabindex="0">{marked(command)}</pre></details></li>')
+
+
 def n(count, one, many=None):
     return f"{count} {one if count == 1 else many or one + 's'}"
 
@@ -423,24 +510,35 @@ def page(data, k2):
     main = []
     add = main.append
 
-    # 1. The problem
+    # 1. The first screen
+    none, ormaos = k2["columns"]
+    right = [sum(1 for _, kind, _ in col["answers"] if kind == "right") for col in (none, ormaos)]
+    asked = len(k2["questions"])
+    seconds = measured["seconds"]
     add('<section class="band first" aria-labelledby="top-title">')
-    add('<h1 id="top-title">Demo</h1>')
+    add(f'<h1 id="top-title">The job said OK. {in_words(first["facts"]["skipped"])} orders were skipped, and nothing '
+        "showed it.</h1>")
     add('<ol class="problem">')
     add('<li>A nightly inventory sync, <a href="' + EXAMPLES + '/tree/main/order-sync"><code>order-sync</code></a>, '
-        'prints <code>sync finished: OK</code>.</li>')
+        f'prints <code>{esc(first["facts"]["said"])}</code>.</li>')
     add("<li>In the morning the stock of some products differs from the warehouse's count.</li>")
-    add("<li>The input of that night is gone, and whoever maintains the automation, a person or a coding agent, "
-        "has only the code.</li>")
+    add("<li>That night's input is gone: whoever maintains the job, a person or a coding agent, has only the "
+        "code.</li>")
     add("</ol>")
+    add('<dl class="numbers">')
+    add(f'<div><dt>exceptions caught and never seen. One command shows them: '
+        f'<code>{esc(first["nodes"][0]["steps"][0]["cmd"])}</code></dt><dd>{first["facts"]["swallowed"]}</dd></div>')
+    add(f'<div><dt>right answers of a coding agent about this job, alone and with the recording: run 1 of each in '
+        f'<a href="/benchmarks/knows2/">our benchmark</a></dt>'
+        f'<dd>{right[0]} <span aria-hidden="true">→</span><span class="visually-hidden">then</span> {right[1]} '
+        f"<small>of {asked}</small></dd></div>")
+    add(f'<div><dt>for the three install commands, on the machine that built this page</dt>'
+        f"<dd>{sum(seconds):.0f} <small>s</small></dd></div>")
+    add("</dl>")
+    add('<p class="actions"><a class="button" href="#try">Try it here</a>'
+        '<a class="button quiet" href="#install">Install it</a>'
+        + (f'<a class="watch" href="{esc(VIDEO)}">Watch the 3-minute video</a>' if VIDEO else "") + "</p>")
     add(f'<p class="sentence">{esc(SENTENCE)}</p>')
-    add('<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2><ol>'
-        '<li><a href="#try">Try it here</a></li>'
-        '<li><a href="#agent">What a coding agent does with it</a></li>'
-        '<li><a href="#install">Try it on your machine</a></li>'
-        '<li><a href="#measured">Measured</a></li>'
-        '<li><a href="#not-yet">Not yet</a></li>'
-        "</ol></nav>")
     add("</section>")
 
     # 2. The terminal
@@ -451,10 +549,8 @@ def page(data, k2):
         "with a <code>next:</code> line, the commands for the next question. Here each of them is a button that "
         "shows what that command printed, so you go through the recording the way a coding agent does.</p>")
     add('<ul class="rows">')
-    add(f'<li><b>order-sync</b> (inventory): a fresh copy of the job after <code>./reset.sh</code>, then one run. '
-        f"A second run, <code>{esc(first['facts']['second'])}</code>, with no <code>./reset.sh</code> between the "
-        "two, has the lines of one function: the orders of the first run are already applied, so it has fewer "
-        "calls than a run after a reset.</li>")
+    add('<li><b>order-sync</b> (inventory): one run of the job after <code>./reset.sh</code>, then a second run '
+        "that also records the lines of one function.</li>")
     add(f'<li><b>freight-quote</b> (two nights): the job quotes the freight of tomorrow\'s shipments from a '
         f"carrier's rate API. The first run is the night before last, {facts['shipments'][0]} shipments, with "
         f"{facts['used'][0]} of the account's {facts['calls_per_day']} calls of the day used when it started; the "
@@ -462,6 +558,17 @@ def page(data, k2):
         "<code>ormaos diff r1 r2</code> compares them.</li>")
     add("</ul>")
     add('<div class="wide">')
+    hops = [(s, hop) for s in data["scenarios"] for hop in s["path"]]
+    add('<div class="path" id="path">')
+    add('<h3 id="path-title">Suggested path</h3>')
+    add('<ol aria-labelledby="path-title">')
+    for scenario, hop in hops:
+        add(f'<li><a class="hop" href="#{esc(scenario["id"])}-{esc(hop["node"])}" '
+            f'data-scenario="{esc(scenario["id"])}" data-node="{esc(hop["node"])}">'
+            f'<span class="where">{esc(scenario["tab"])}</span><code>{esc(hop["cmd"])}</code>'
+            f'<span class="what">{esc(hop["what"])}</span></a></li>')
+    add("</ol>")
+    add("</div>")
     add('<div class="term demo-term" id="terminal" hidden>')
     add('<div class="code-bar tabs" role="tablist" aria-label="The job">'
         + "".join(f'<button type="button" role="tab" class="tab" id="tab-{esc(s["id"])}" data-scenario="{esc(s["id"])}" '
@@ -487,7 +594,9 @@ def page(data, k2):
         f'ormaos-python {esc(data["ormaos"]["version"])} at commit <a href="{commit_url}"><code>{short}</code></a> on '
         f'Python {esc(data["python"])}, {esc(data["system"])}, ran the two jobs and then {ran - 2} commands, the '
         f'ones of the <code>next:</code> lines, breadth first, up to {data["limit"]} per job. A command shown without '
-        "a button was not run for this page. Durations, times of day, sizes and port numbers are written as "
+        f"a button was not run for this page. The second run of order-sync, "
+        f"<code>{esc(first['facts']['second'])}</code>, has no <code>./reset.sh</code> before it: the orders of the "
+        "first run are already applied, so it has fewer calls than a run after a reset. Durations, times of day, sizes and port numbers are written as "
         f'<code>…</code>, the folder of the build as <code>{esc(SHOWN_AS)}</code> and the folder of Python\'s '
         f'standard library as <code>{esc(STDLIB)}</code>. The whole of it is in '
         '<a href="terminal.json"><code>terminal.json</code></a>.</p>')
@@ -495,11 +604,13 @@ def page(data, k2):
     add("</section>")
 
     # 3. The agent
-    none, ormaos = k2["columns"]
     add('<section class="band" id="agent" aria-labelledby="agent-title">')
     add('<p class="kicker">From a controlled benchmark run</p>')
     add('<h2 id="agent-title">What a coding agent does with it</h2>')
-    add(f"<p>The same job on the morning after a night run, in the benchmark knows2: {md(k2['happened'])}</p>")
+    add(f'<p class="scores">Alone, run 1 of the agent had {right[0]} of {asked} answers right. With the recording, '
+        f"{right[1]} of {asked}.</p>")
+    add('<p>The same job on the morning after a night run, in <a href="/benchmarks/knows2/">our benchmark</a>: '
+        f"{md(k2['happened'])}</p>")
     add(f"<p>A coding agent ({', '.join(md('`' + a + '`') for a in k2['agents'])}) got that folder and "
         f"{len(k2['questions'])} questions about what happened in that execution, to answer with a value or with "
         "<code>null</code>. In the arm <code>none</code> it had the folder; in the arm <code>ormaos</code>, the folder "
@@ -516,17 +627,11 @@ def page(data, k2):
         add(f'<p class="part">The commands it ran, in order ({len(col["commands"])})</p>')
         add('<ol class="ran">')
         for command in col["commands"]:
-            text, more = clipped(command, 3)
-            note = f"… {n(more, 'more line')}" if more else ""
-            if len(text) > 240:
-                note = f"… {n(len(command) - 240, 'more character')}"
-                text = text[:240]
-            note = f'<span class="more">{note}</span>' if note else ""
-            add(f"<li><pre>{esc(text)}</pre>{note}</li>")
+            add(ran_command(command, col["arm"] == "ormaos"))
         add("</ol>")
         if col["nulls"]:
             add(f'<p class="part">Its own words on {esc(", ".join(col["nulls"]))}</p>')
-            add(f'<blockquote class="words">{esc(col["words"])}</blockquote>')
+            add(f'<blockquote class="words">\n{md_block(col["words"])}\n</blockquote>')
         add("</article>")
     add("</div></div>")
     add('<div class="table-wrap"><table class="answers">')
@@ -565,7 +670,6 @@ def page(data, k2):
         + "\n".join(f'<span class="out">{esc(line)}</span>' for line in install["expected"].splitlines())
         + "</code></pre>")
     add("</figure>")
-    seconds = measured["seconds"]
     add(f'<p class="caption">On the machine that built this page ({esc(measured["machine"])}, '
         f'{esc(measured["date"])}) the three commands took {seconds[0]:.1f} s, {seconds[1]:.1f} s and '
         f"{seconds[2]:.1f} s, {sum(seconds):.0f} s in all, measured once; the first two depend on the network. On "

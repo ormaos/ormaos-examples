@@ -1110,28 +1110,246 @@ footer ul {
 <style>
 /* The demo page only: the benchmark pages take the block above and not
    this one. */
+/* The first screen: the title, three facts, three numbers, two buttons and
+   the public sentence, at 1440 and at 390 pixels wide. */
+:root { --mark: #0b62c4; }
+:root[data-theme="dark"] { --mark: #79c0ff; }
+
+.long .first h1 {
+  font-size: 27px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
 .problem {
-  margin: 20px auto 0;
-  padding-left: 1.4em;
-  font-size: 18px;
-  line-height: 1.5;
+  margin: 14px auto 0;
+  padding-left: 1.3em;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-soft);
 }
 
 .problem li {
-  margin-bottom: 8px;
-  padding-left: 4px;
+  margin-bottom: 3px;
+  padding-left: 2px;
 }
 
 .problem li::marker {
   color: var(--text-dim);
 }
 
-@media (min-width: 48rem) {
-  .problem { font-size: 20px; }
+/* A large value with one line under it; on a narrow screen the line is at
+   its right. The <dt> comes first for screen readers. */
+.numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 18px auto 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+
+.numbers div {
+  display: grid;
+  grid-template-columns: 7.25rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+
+.numbers dd {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.numbers dd small {
+  font-size: 0.45em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+
+.numbers dt {
+  grid-area: 1 / 2;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.numbers dt code {
+  padding: 1px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.first .actions {
+  gap: 12px;
+  margin-top: 18px;
+  margin-bottom: 0;
+}
+
+.first .button {
+  height: 42px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.button.quiet {
+  border: 1px solid var(--field);
+  background: none;
+  color: var(--text);
+}
+
+.button.quiet:hover {
+  border-color: var(--text);
+  background: none;
+}
+
+.watch {
+  margin-left: 4px;
+  font-size: 15px;
 }
 
 .sentence {
-  margin-top: 24px;
+  margin-top: 16px;
+  margin-bottom: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+@media (min-width: 48rem) {
+  .long .first h1 { font-size: 40px; line-height: 1.12; }
+  .problem { margin-top: 20px; font-size: 18px; }
+  .problem li { margin-bottom: 6px; }
+  .numbers { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 28px; margin-top: 28px; padding: 22px 0; }
+  .numbers div { display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; }
+  .numbers dd { font-size: 46px; }
+  .numbers dt { margin-top: 8px; font-size: 14px; }
+  .first .actions { margin-top: 28px; }
+  .first .button { height: 44px; font-size: 17px; }
+  .sentence { margin-top: 24px; font-size: 16px; }
+}
+
+/* The suggested path: four screens of the terminal, in order. */
+.path {
+  margin-top: 28px;
+}
+
+.path h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.path ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hop;
+}
+
+@media (min-width: 36rem) {
+  .path ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 60rem) {
+  .path ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.path li {
+  counter-increment: hop;
+}
+
+main .hop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-content: start;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.hop::before {
+  content: counter(hop);
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--field);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hop > * {
+  grid-column: 2;
+}
+
+.hop .where {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.hop code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hop .what {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.hop:hover {
+  border-color: var(--field);
+}
+
+.hop.now {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.hop.now::before {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.hop.done::before {
+  content: "\2713";
+  border-color: #1a9d6e;
+  color: #1a9d6e;
+}
+
+.hop[aria-current="step"] {
+  background: var(--panel);
+}
+
+.path + .demo-term {
+  margin-top: 12px;
 }
 
 /* The terminal: tabs, back, one screen, the other places to start from,
@@ -1390,31 +1608,95 @@ details.one pre {
   font-weight: 500;
 }
 
+.scores {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+/* A command is its first characters; opened, it is whole. */
 .ran {
   margin: 0;
-  padding-left: 1.6em;
+  padding-left: 1.8em;
   font-size: 13px;
   color: var(--text-dim);
 }
 
 .ran li {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  border-left: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.ran li.with {
+  border-left-color: var(--mark);
+}
+
+.ran summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ran summary::-webkit-details-marker {
+  display: none;
+}
+
+.ran summary::after {
+  content: "+";
+  flex: none;
+  color: var(--text-dim);
+}
+
+.ran details[open] summary::after {
+  content: "\2212";
+}
+
+.ran summary code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ran details[open] summary code {
+  color: var(--text-dim);
+}
+
+.ran b {
+  font-weight: 600;
+  color: var(--mark);
+}
+
+.ran .uses {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--mark);
+  border-radius: 9999px;
+  color: var(--mark);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .ran pre {
   margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--panel);
+  padding: 4px 10px 8px;
   color: var(--text);
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.ran .more {
-  font-size: 12px;
 }
 
 .words {
@@ -1424,8 +1706,26 @@ details.one pre {
   background: var(--panel);
   font-size: 14px;
   line-height: 1.55;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.words p {
+  margin: 0 0 6px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.words ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.words li {
+  margin-bottom: 4px;
+}
+
+.words code {
+  font-size: 0.9em;
 }
 
 table.answers td:first-child {
@@ -1658,6 +1958,36 @@ h3 + .steps {
       });
       var job = data.scenarios[0];
 
+      // The suggested path: a step is done once its screen was opened, by
+      // any button, and the first step not done is the one to take now.
+      var path = document.getElementById("path");
+      var hops = Array.prototype.slice.call(path.querySelectorAll(".hop"));
+
+      function markPath() {
+        var here = job.trail[job.trail.length - 1];
+        var next = true;
+        hops.forEach(function (hop) {
+          var of = jobs[hop.getAttribute("data-scenario")];
+          var id = hop.getAttribute("data-node");
+          var done = of.seen.indexOf(id) > -1;
+          hop.classList.toggle("done", done);
+          hop.classList.toggle("now", !done && next);
+          if (!done) next = false;
+          if (of === job && id === here) hop.setAttribute("aria-current", "step");
+          else hop.removeAttribute("aria-current");
+        });
+      }
+
+      hops.forEach(function (hop) {
+        hop.addEventListener("click", function (event) {
+          event.preventDefault();
+          job = jobs[hop.getAttribute("data-scenario")];
+          go(hop.getAttribute("data-node"));
+          // On a short screen the terminal is below the steps: bring both up.
+          if (term.getBoundingClientRect().top > window.innerHeight * 0.5) path.scrollIntoView();
+        });
+      });
+
       function button(id, command) {
         var b = el("button", "go" + (job.seen.indexOf(id) > -1 ? " was" : ""), command);
         b.type = "button";
@@ -1716,6 +2046,8 @@ h3 + .steps {
           tab.tabIndex = on ? 0 : -1;
           if (on) screen.setAttribute("aria-labelledby", tab.id);
         });
+
+        markPath();
 
         if (focus) {
           if (term.getBoundingClientRect().top < 0) term.scrollIntoView();

@@ -1,7 +1,7 @@
 {
  "ormaos": {
   "repository": "https://github.com/ormaos/ormaos-python",
-  "commit": "ac4db102d3465dc4154d403a2c3dc425cfc42a49",
+  "commit": "0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6",
   "version": "0.0.1"
  },
  "python": "3.14.4",
@@ -1115,8 +1115,28 @@
    ],
    "facts": {
     "reset": "inventory: 8 items loaded into data/inventory.db\nreset: data/orders.csv restored",
-    "second": "ormaos run --path job.py:sync_orders -- python job.py"
-   }
+    "second": "ormaos run --path job.py:sync_orders -- python job.py",
+    "said": "sync finished: OK",
+    "swallowed": 6,
+    "skipped": 6
+   },
+   "path": [
+    {
+     "cmd": "ormaos exceptions r1:e1",
+     "node": "n4",
+     "what": "where it was raised and caught"
+    },
+    {
+     "cmd": "ormaos logs r1:c130",
+     "node": "n15",
+     "what": "the warnings the level dropped"
+    },
+    {
+     "cmd": "ormaos io r1:c130",
+     "node": "n16",
+     "what": "what reached the database"
+    }
+   ]
   },
   {
    "id": "freight-quote",
@@ -2148,16 +2168,23 @@
      51
     ],
     "calls_per_day": 60
-   }
+   },
+   "path": [
+    {
+     "cmd": "ormaos diff r1 r2",
+     "node": "n1",
+     "what": "the two nights"
+    }
+   ]
   }
  ],
  "measured": {
   "seconds": [
-   4.4,
-   6.6,
+   3.7,
+   5.5,
    0.8
   ],
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "machine": "Linux x86_64, Python 3.14.4"
  }
 }

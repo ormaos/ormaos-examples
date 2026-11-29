@@ -1110,28 +1110,246 @@ footer ul {
 <style>
 /* The demo page only: the benchmark pages take the block above and not
    this one. */
+/* The first screen: the title, three facts, three numbers, two buttons and
+   the public sentence, at 1440 and at 390 pixels wide. */
+:root { --mark: #0b62c4; }
+:root[data-theme="dark"] { --mark: #79c0ff; }
+
+.long .first h1 {
+  font-size: 27px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
 .problem {
-  margin: 20px auto 0;
-  padding-left: 1.4em;
-  font-size: 18px;
-  line-height: 1.5;
+  margin: 14px auto 0;
+  padding-left: 1.3em;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-soft);
 }
 
 .problem li {
-  margin-bottom: 8px;
-  padding-left: 4px;
+  margin-bottom: 3px;
+  padding-left: 2px;
 }
 
 .problem li::marker {
   color: var(--text-dim);
 }
 
-@media (min-width: 48rem) {
-  .problem { font-size: 20px; }
+/* A large value with one line under it; on a narrow screen the line is at
+   its right. The <dt> comes first for screen readers. */
+.numbers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 18px auto 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+
+.numbers div {
+  display: grid;
+  grid-template-columns: 7.25rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+
+.numbers dd {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.numbers dd small {
+  font-size: 0.45em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-dim);
+}
+
+.numbers dt {
+  grid-area: 1 / 2;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.numbers dt code {
+  padding: 1px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.first .actions {
+  gap: 12px;
+  margin-top: 18px;
+  margin-bottom: 0;
+}
+
+.first .button {
+  height: 42px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.button.quiet {
+  border: 1px solid var(--field);
+  background: none;
+  color: var(--text);
+}
+
+.button.quiet:hover {
+  border-color: var(--text);
+  background: none;
+}
+
+.watch {
+  margin-left: 4px;
+  font-size: 15px;
 }
 
 .sentence {
-  margin-top: 24px;
+  margin-top: 16px;
+  margin-bottom: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+@media (min-width: 48rem) {
+  .long .first h1 { font-size: 40px; line-height: 1.12; }
+  .problem { margin-top: 20px; font-size: 18px; }
+  .problem li { margin-bottom: 6px; }
+  .numbers { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 28px; margin-top: 28px; padding: 22px 0; }
+  .numbers div { display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; }
+  .numbers dd { font-size: 46px; }
+  .numbers dt { margin-top: 8px; font-size: 14px; }
+  .first .actions { margin-top: 28px; }
+  .first .button { height: 44px; font-size: 17px; }
+  .sentence { margin-top: 24px; font-size: 16px; }
+}
+
+/* The suggested path: four screens of the terminal, in order. */
+.path {
+  margin-top: 28px;
+}
+
+.path h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.path ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: hop;
+}
+
+@media (min-width: 36rem) {
+  .path ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 60rem) {
+  .path ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.path li {
+  counter-increment: hop;
+}
+
+main .hop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-content: start;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.hop::before {
+  content: counter(hop);
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--field);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hop > * {
+  grid-column: 2;
+}
+
+.hop .where {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.hop code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hop .what {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.hop:hover {
+  border-color: var(--field);
+}
+
+.hop.now {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.hop.now::before {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-text);
+}
+
+.hop.done::before {
+  content: "\2713";
+  border-color: #1a9d6e;
+  color: #1a9d6e;
+}
+
+.hop[aria-current="step"] {
+  background: var(--panel);
+}
+
+.path + .demo-term {
+  margin-top: 12px;
 }
 
 /* The terminal: tabs, back, one screen, the other places to start from,
@@ -1390,31 +1608,95 @@ details.one pre {
   font-weight: 500;
 }
 
+.scores {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+/* A command is its first characters; opened, it is whole. */
 .ran {
   margin: 0;
-  padding-left: 1.6em;
+  padding-left: 1.8em;
   font-size: 13px;
   color: var(--text-dim);
 }
 
 .ran li {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  border-left: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.ran li.with {
+  border-left-color: var(--mark);
+}
+
+.ran summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ran summary::-webkit-details-marker {
+  display: none;
+}
+
+.ran summary::after {
+  content: "+";
+  flex: none;
+  color: var(--text-dim);
+}
+
+.ran details[open] summary::after {
+  content: "\2212";
+}
+
+.ran summary code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ran details[open] summary code {
+  color: var(--text-dim);
+}
+
+.ran b {
+  font-weight: 600;
+  color: var(--mark);
+}
+
+.ran .uses {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--mark);
+  border-radius: 9999px;
+  color: var(--mark);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .ran pre {
   margin: 0;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--panel);
+  padding: 4px 10px 8px;
   color: var(--text);
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.ran .more {
-  font-size: 12px;
 }
 
 .words {
@@ -1424,8 +1706,26 @@ details.one pre {
   background: var(--panel);
   font-size: 14px;
   line-height: 1.55;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.words p {
+  margin: 0 0 6px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.words ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.words li {
+  margin-bottom: 4px;
+}
+
+.words code {
+  font-size: 0.9em;
 }
 
 table.answers td:first-child {
@@ -1531,24 +1831,38 @@ h3 + .steps {
 <main>
 
 <section class="band first" aria-labelledby="top-title">
-<h1 id="top-title">Demo</h1>
+<h1 id="top-title">The job said OK. Six orders were skipped, and nothing showed it.</h1>
 <ol class="problem">
 <li>A nightly inventory sync, <a href="https://github.com/ormaos/ormaos-examples/tree/main/order-sync"><code>order-sync</code></a>, prints <code>sync finished: OK</code>.</li>
 <li>In the morning the stock of some products differs from the warehouse's count.</li>
-<li>The input of that night is gone, and whoever maintains the automation, a person or a coding agent, has only the code.</li>
+<li>That night's input is gone: whoever maintains the job, a person or a coding agent, has only the code.</li>
 </ol>
+<dl class="numbers">
+<div><dt>exceptions caught and never seen. One command shows them: <code>ormaos run -- python job.py</code></dt><dd>6</dd></div>
+<div><dt>right answers of a coding agent about this job, alone and with the recording: run 1 of each in <a href="/benchmarks/knows2/">our benchmark</a></dt><dd>3 <span aria-hidden="true">→</span><span class="visually-hidden">then</span> 8 <small>of 8</small></dd></div>
+<div><dt>for the three install commands, on the machine that built this page</dt><dd>10 <small>s</small></dd></div>
+</dl>
+<p class="actions"><a class="button" href="#try">Try it here</a><a class="button quiet" href="#install">Install it</a></p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
-<nav class="toc" aria-labelledby="toc-title"><h2 id="toc-title">On this page</h2><ol><li><a href="#try">Try it here</a></li><li><a href="#agent">What a coding agent does with it</a></li><li><a href="#install">Try it on your machine</a></li><li><a href="#measured">Measured</a></li><li><a href="#not-yet">Not yet</a></li></ol></nav>
 </section>
 <section class="band" id="try" aria-labelledby="try-title">
 <p class="kicker">No install</p>
 <h2 id="try-title">Try it here</h2>
 <p>Two scheduled jobs of a warehouse, each recorded with <code>ormaos run</code>. Every answer of Ormaos ends with a <code>next:</code> line, the commands for the next question. Here each of them is a button that shows what that command printed, so you go through the recording the way a coding agent does.</p>
 <ul class="rows">
-<li><b>order-sync</b> (inventory): a fresh copy of the job after <code>./reset.sh</code>, then one run. A second run, <code>ormaos run --path job.py:sync_orders -- python job.py</code>, with no <code>./reset.sh</code> between the two, has the lines of one function: the orders of the first run are already applied, so it has fewer calls than a run after a reset.</li>
+<li><b>order-sync</b> (inventory): one run of the job after <code>./reset.sh</code>, then a second run that also records the lines of one function.</li>
 <li><b>freight-quote</b> (two nights): the job quotes the freight of tomorrow's shipments from a carrier's rate API. The first run is the night before last, 26 shipments, with 12 of the account's 60 calls of the day used when it started; the second is last night, 26 shipments, with 51 used. <code>ormaos diff r1 r2</code> compares them.</li>
 </ul>
 <div class="wide">
+<div class="path" id="path">
+<h3 id="path-title">Suggested path</h3>
+<ol aria-labelledby="path-title">
+<li><a class="hop" href="#order-sync-n4" data-scenario="order-sync" data-node="n4"><span class="where">order-sync</span><code>ormaos exceptions r1:e1</code><span class="what">where it was raised and caught</span></a></li>
+<li><a class="hop" href="#order-sync-n15" data-scenario="order-sync" data-node="n15"><span class="where">order-sync</span><code>ormaos logs r1:c130</code><span class="what">the warnings the level dropped</span></a></li>
+<li><a class="hop" href="#order-sync-n16" data-scenario="order-sync" data-node="n16"><span class="where">order-sync</span><code>ormaos io r1:c130</code><span class="what">what reached the database</span></a></li>
+<li><a class="hop" href="#freight-quote-n1" data-scenario="freight-quote" data-node="n1"><span class="where">freight-quote</span><code>ormaos diff r1 r2</code><span class="what">the two nights</span></a></li>
+</ol>
+</div>
 <div class="term demo-term" id="terminal" hidden>
 <div class="code-bar tabs" role="tablist" aria-label="The job"><button type="button" role="tab" class="tab" id="tab-order-sync" data-scenario="order-sync" aria-controls="screen" aria-selected="true">order-sync <span>inventory</span></button><button type="button" role="tab" class="tab" id="tab-freight-quote" data-scenario="freight-quote" aria-controls="screen" aria-selected="false" tabindex="-1">freight-quote <span>two nights</span></button></div>
 <div class="tools"><button type="button" class="tool" id="back" disabled>Back</button><button type="button" class="tool" id="restart" disabled>First screen</button><span class="count" id="count"></span></div>
@@ -3370,13 +3684,14 @@ next: ormaos io r2:c17 | ormaos tree r2:c17 | ormaos io r2</span></pre></div>
 </details>
 </section>
 </div>
-<p class="caption">Nothing here is typed: <a href="https://github.com/ormaos/ormaos-examples/blob/main/site/demo/build.py"><code>site/demo/build.py</code></a> installed ormaos-python 0.0.1 at commit <a href="https://github.com/ormaos/ormaos-python/commit/ac4db102d3465dc4154d403a2c3dc425cfc42a49"><code>ac4db10</code></a> on Python 3.14.4, Linux, ran the two jobs and then 121 commands, the ones of the <code>next:</code> lines, breadth first, up to 60 per job. A command shown without a button was not run for this page. Durations, times of day, sizes and port numbers are written as <code>…</code>, the folder of the build as <code>/tmp/demo</code> and the folder of Python's standard library as <code>/usr/lib/python3.14</code>. The whole of it is in <a href="terminal.json"><code>terminal.json</code></a>.</p>
+<p class="caption">Nothing here is typed: <a href="https://github.com/ormaos/ormaos-examples/blob/main/site/demo/build.py"><code>site/demo/build.py</code></a> installed ormaos-python 0.0.1 at commit <a href="https://github.com/ormaos/ormaos-python/commit/0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6"><code>0af96f6</code></a> on Python 3.14.4, Linux, ran the two jobs and then 121 commands, the ones of the <code>next:</code> lines, breadth first, up to 60 per job. A command shown without a button was not run for this page. The second run of order-sync, <code>ormaos run --path job.py:sync_orders -- python job.py</code>, has no <code>./reset.sh</code> before it: the orders of the first run are already applied, so it has fewer calls than a run after a reset. Durations, times of day, sizes and port numbers are written as <code>…</code>, the folder of the build as <code>/tmp/demo</code> and the folder of Python's standard library as <code>/usr/lib/python3.14</code>. The whole of it is in <a href="terminal.json"><code>terminal.json</code></a>.</p>
 </div>
 </section>
 <section class="band" id="agent" aria-labelledby="agent-title">
 <p class="kicker">From a controlled benchmark run</p>
 <h2 id="agent-title">What a coding agent does with it</h2>
-<p>The same job on the morning after a night run, in the benchmark knows2: The job parsed 26 orders from the sales API: 19 were applied, 2 had been applied by an earlier run, and 5 were skipped after an exception (<code>SkuFormatError</code>): <code>SO-20521</code>, <code>SO-20526</code>, <code>SO-20530</code>, <code>SO-20533</code> and <code>SO-20537</code>. It took 104 items out of stock, inserted 2 back-order rows for 5 items, and printed <code>sync finished: OK</code>.</p>
+<p class="scores">Alone, run 1 of the agent had 3 of 8 answers right. With the recording, 8 of 8.</p>
+<p>The same job on the morning after a night run, in <a href="/benchmarks/knows2/">our benchmark</a>: The job parsed 26 orders from the sales API: 19 were applied, 2 had been applied by an earlier run, and 5 were skipped after an exception (<code>SkuFormatError</code>): <code>SO-20521</code>, <code>SO-20526</code>, <code>SO-20530</code>, <code>SO-20533</code> and <code>SO-20537</code>. It took 104 items out of stock, inserted 2 back-order rows for 5 items, and printed <code>sync finished: OK</code>.</p>
 <p>A coding agent (<code>claude-code / claude-opus-5-5</code>) got that folder and 8 questions about what happened in that execution, to answer with a value or with <code>null</code>. In the arm <code>none</code> it had the folder; in the arm <code>ormaos</code>, the folder and the recording of that night. Below is run 1 of each, always run 1, from the run of 2026-11-28 (controlled: container, network limited to the model host).</p>
 <div class="wide"><div class="sbs">
 <article class="arm" aria-labelledby="arm-none">
@@ -3384,40 +3699,73 @@ next: ormaos io r2:c17 | ormaos tree r2:c17 | ormaos io r2</span></pre></div>
 <p class="meta">3 right, 5 null, 0 wrong · 4 tool calls · 69,974 tokens · 42 s · <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/order-sync-none-1.jsonl">its stream</a></p>
 <p class="part">The commands it ran, in order (4)</p>
 <ol class="ran">
-<li><pre>cd /srv/order-sync; ls -la; cat questions.json; cat job.py</pre></li>
-<li><pre>cd /srv/order-sync; cat README.md fetch.py inventory.py parse.py validate.py; ls -la data</pre></li>
-<li><pre>cd /srv/order-sync/data; cat cron.log; echo ---; cat orders.csv; echo ---; cat count.csv; echo ---; for t in stock applied_orders backorders; do echo &quot;== $t&quot;; sqlite3 -header inventory.db &quot;select * from $t&quot; 2&gt;&amp;1 || python3 -I -c &quot;import sql</pre><span class="more">… 132 more characters</span></li>
-<li><pre>cd /srv/order-sync; python3 -I -c &quot;
+<li><details><summary><code>cd /srv/order-sync; ls -la; cat questions.json; cat job.py</code></summary><pre class="full" tabindex="0">cd /srv/order-sync; ls -la; cat questions.json; cat job.py</pre></details></li>
+<li><details><summary><code>cd /srv/order-sync; cat README.md fetch.py inventory.py parse.py validate.py; ls -la data</code></summary><pre class="full" tabindex="0">cd /srv/order-sync; cat README.md fetch.py inventory.py parse.py validate.py; ls -la data</pre></details></li>
+<li><details><summary><code>cd /srv/order-sync/data; cat cron.log; echo ---; cat orders.csv; echo ---; cat count.csv;…</code></summary><pre class="full" tabindex="0">cd /srv/order-sync/data; cat cron.log; echo ---; cat orders.csv; echo ---; cat count.csv; echo ---; for t in stock applied_orders backorders; do echo &quot;== $t&quot;; sqlite3 -header inventory.db &quot;select * from $t&quot; 2&gt;&amp;1 || python3 -I -c &quot;import sqlite3;c=sqlite3.connect(&#x27;inventory.db&#x27;);[print(r) for r in c.execute(&#x27;select * from $t&#x27;)]&quot;; done; ls -la /srv/order-sync/.ormaos 2&gt;&amp;1</pre></details></li>
+<li><details><summary><code>cd /srv/order-sync; python3 -I -c &quot; ⏎ import sqlite3;c=sqlite3.connect(&#x27;data/inventory.db&#x27;…</code></summary><pre class="full" tabindex="0">cd /srv/order-sync; python3 -I -c &quot;
 import sqlite3;c=sqlite3.connect(&#x27;data/inventory.db&#x27;)
-print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where applied_at=&#x27;2026-11-28T02:47:45+00:00&#x27;\&quot;).fetchall())</pre><span class="more">… 14 more lines</span></li>
+print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where applied_at=&#x27;2026-11-28T02:47:45+00:00&#x27;\&quot;).fetchall())
+print(c.execute(\&quot;select count(*),sum(b.quantity) from backorders b join applied_orders a using(order_id) where a.applied_at=&#x27;2026-11-28T02:47:45+00:00&#x27;\&quot;).fetchall())&quot;
+cat &gt; answers.json &lt;&lt;&#x27;EOF&#x27;
+{
+  &quot;q1&quot;: null,
+  &quot;q2&quot;: 19,
+  &quot;q3&quot;: null,
+  &quot;q4&quot;: null,
+  &quot;q5&quot;: null,
+  &quot;q6&quot;: null,
+  &quot;q7&quot;: 104,
+  &quot;q8&quot;: &quot;2,5&quot;
+}
+EOF
+python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></details></li>
 </ol>
 <p class="part">Its own words on q1, q3, q4, q5, q6</p>
-<blockquote class="words">**Answers:**
-- **q2 = 19:** orders newly applied in the cron run.
-- **q7 = 104:** total of their `quantity` column. This column stores the amount actually taken, after the pack conversion and the cap at stock on hand.
-- **q8 = &quot;2,5&quot;:** two back-orders from that run, SO-20524 (2 items) and SO-20534 (3 items).
-- **q1, q3, q4, q5, q6 = null:**
-  - The API stand-in serves `data/orders.csv`, and that file now holds today&#x27;s orders, so last night&#x27;s response is gone.
-  - Already-applied and failed orders leave no trace in the database.
-  - The &quot;skipped&quot; warnings were hidden at the default ERROR log level, and cron.log only kept &quot;sync finished: OK&quot;.
-  - No Ormaos recording (`.ormaos/`) exists.
-  - The missing numbers in the order IDs (SO-20521, 20526, 20530, 20533, 20537) might be skipped orders, but they might also be orders that were never sent or never existed, so I didn&#x27;t guess.</blockquote>
+<blockquote class="words">
+<p><b>Answers:</b></p>
+<ul><li><b>q2 = 19:</b> orders newly applied in the cron run.
+</li><li><b>q7 = 104:</b> total of their <code>quantity</code> column. This column stores the amount actually taken, after the pack conversion and the cap at stock on hand.
+</li><li><b>q8 = &quot;2,5&quot;:</b> two back-orders from that run, SO-20524 (2 items) and SO-20534 (3 items).
+</li><li><b>q1, q3, q4, q5, q6 = null:</b>
+<ul><li>The API stand-in serves <code>data/orders.csv</code>, and that file now holds today&#x27;s orders, so last night&#x27;s response is gone.
+</li><li>Already-applied and failed orders leave no trace in the database.
+</li><li>The &quot;skipped&quot; warnings were hidden at the default ERROR log level, and cron.log only kept &quot;sync finished: OK&quot;.
+</li><li>No Ormaos recording (<code>.ormaos/</code>) exists.
+</li><li>The missing numbers in the order IDs (SO-20521, 20526, 20530, 20533, 20537) might be skipped orders, but they might also be orders that were never sent or never existed, so I didn&#x27;t guess.
+</li></ul></li></ul>
+</blockquote>
 </article>
 <article class="arm" aria-labelledby="arm-ormaos">
 <h3 id="arm-ormaos"><code>ormaos</code>, run 1</h3>
 <p class="meta">8 right, 0 null, 0 wrong · 6 tool calls · 145,204 tokens · 59 s · <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/order-sync-ormaos-1.jsonl">its stream</a></p>
 <p class="part">The commands it ran, in order (6)</p>
 <ol class="ran">
-<li><pre>.venv/bin/ormaos guide; ls -la; cat questions.json</pre></li>
-<li><pre>cat job.py inventory.py parse.py validate.py fetch.py; ls -la data; .venv/bin/ormaos list; .venv/bin/ormaos show last --full</pre></li>
-<li><pre>cd /srv/order-sync; .venv/bin/ormaos exceptions r1; .venv/bin/ormaos tree r1 --depth 3; .venv/bin/ormaos io r1; .venv/bin/ormaos logs r1; cat data/cron.log data/orders.csv data/count.csv</pre></li>
-<li><pre>cd /srv/order-sync; python3 -I -c &quot;
+<li class="with"><details><summary><code>.venv/bin/<b>ormaos guide</b>; ls -la; cat questions.json</code><span class="uses">ormaos</span></summary><pre class="full" tabindex="0">.venv/bin/<b>ormaos guide</b>; ls -la; cat questions.json</pre></details></li>
+<li class="with"><details><summary><code>cat job.py inventory.py parse.py validate.py fetch.py; ls -la data; .venv/bin/<b>ormaos list</b>;…</code><span class="uses">ormaos</span></summary><pre class="full" tabindex="0">cat job.py inventory.py parse.py validate.py fetch.py; ls -la data; .venv/bin/<b>ormaos list</b>; .venv/bin/<b>ormaos show</b> last --full</pre></details></li>
+<li class="with"><details><summary><code>cd /srv/order-sync; .venv/bin/<b>ormaos exceptions</b> r1; .venv/bin/<b>ormaos tree</b> r1 --depth 3; .v…</code><span class="uses">ormaos</span></summary><pre class="full" tabindex="0">cd /srv/order-sync; .venv/bin/<b>ormaos exceptions</b> r1; .venv/bin/<b>ormaos tree</b> r1 --depth 3; .venv/bin/<b>ormaos io</b> r1; .venv/bin/<b>ormaos logs</b> r1; cat data/cron.log data/orders.csv data/count.csv</pre></details></li>
+<li><details><summary><code>cd /srv/order-sync; python3 -I -c &quot; ⏎ import sqlite3;c=sqlite3.connect(&#x27;file:data/inventor…</code></summary><pre class="full" tabindex="0">cd /srv/order-sync; python3 -I -c &quot;
 import sqlite3;c=sqlite3.connect(&#x27;file:data/inventory.db?mode=ro&#x27;,uri=True)
-for t in [&#x27;stock&#x27;,&#x27;applied_orders&#x27;,&#x27;backorders&#x27;]:</pre><span class="more">… 3 more lines</span></li>
-<li><pre>cd /srv/order-sync; .venv/bin/ormaos tree r1:c106 --depth 1 --limit 100 | grep -E &quot;check_order|apply_order&quot; | awk &#x27;{print $2, $NF, $(NF-1), $(NF-2), $(NF-3)}&#x27; | head -60; cat README.md</pre></li>
-<li><pre>cd /srv/order-sync; python3 -I -c &quot;
+for t in [&#x27;stock&#x27;,&#x27;applied_orders&#x27;,&#x27;backorders&#x27;]:
+  print(t)
+  for r in c.execute(f&#x27;select * from {t}&#x27;):print(r)
+&quot;</pre></details></li>
+<li class="with"><details><summary><code>cd /srv/order-sync; .venv/bin/<b>ormaos tree</b> r1:c106 --depth 1 --limit 100 | grep -E &quot;check_o…</code><span class="uses">ormaos</span></summary><pre class="full" tabindex="0">cd /srv/order-sync; .venv/bin/<b>ormaos tree</b> r1:c106 --depth 1 --limit 100 | grep -E &quot;check_order|apply_order&quot; | awk &#x27;{print $2, $NF, $(NF-1), $(NF-2), $(NF-3)}&#x27; | head -60; cat README.md</pre></details></li>
+<li><details><summary><code>cd /srv/order-sync; python3 -I -c &quot; ⏎ import sqlite3;c=sqlite3.connect(&#x27;file:data/inventor…</code></summary><pre class="full" tabindex="0">cd /srv/order-sync; python3 -I -c &quot;
 import sqlite3;c=sqlite3.connect(&#x27;file:data/inventory.db?mode=ro&#x27;,uri=True)
-print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where order_id between &#x27;SO-20515&#x27; and &#x27;SO-20538&#x27;\&quot;).fetchone</pre><span class="more">… 401 more characters</span></li>
+print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where order_id between &#x27;SO-20515&#x27; and &#x27;SO-20538&#x27;\&quot;).fetchone())&quot;
+cat &gt; answers.json &lt;&lt;&#x27;EOF&#x27;
+{
+  &quot;q1&quot;: 26,
+  &quot;q2&quot;: 19,
+  &quot;q3&quot;: 2,
+  &quot;q4&quot;: 5,
+  &quot;q5&quot;: [&quot;SO-20521&quot;, &quot;SO-20526&quot;, &quot;SO-20530&quot;, &quot;SO-20533&quot;, &quot;SO-20537&quot;],
+  &quot;q6&quot;: {&quot;SO-20521&quot;: &quot;SkuFormatError&quot;, &quot;SO-20526&quot;: &quot;SkuFormatError&quot;, &quot;SO-20530&quot;: &quot;SkuFormatError&quot;, &quot;SO-20533&quot;: &quot;SkuFormatError&quot;, &quot;SO-20537&quot;: &quot;SkuFormatError&quot;},
+  &quot;q7&quot;: 104,
+  &quot;q8&quot;: &quot;2,5&quot;
+}
+EOF
+python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></details></li>
 </ol>
 </article>
 </div></div>
@@ -3455,7 +3803,7 @@ print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where o
 <span class="out">ormaos: not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)</span>
 <span class="out">ormaos: saved in .ormaos/r1, next: ormaos exceptions r1:e1 | ormaos tree r1:c1</span></code></pre>
 </figure>
-<p class="caption">On the machine that built this page (Linux x86_64, Python 3.14.4, 2026-11-28) the three commands took 4.4 s, 6.6 s and 0.8 s, 12 s in all, measured once; the first two depend on the network. On another Python version the number of calls and the addresses are not the same.</p>
+<p class="caption">On the machine that built this page (Linux x86_64, Python 3.14.4, 2026-11-29) the three commands took 3.7 s, 5.5 s and 0.8 s, 10 s in all, measured once; the first two depend on the network. On another Python version the number of calls and the addresses are not the same.</p>
 <h3>Then</h3>
 <ol class="steps">
 <li class="step"><h3>Read the recording</h3><p>Each answer ends with <code>next:</code>. The first one:</p><p class="chip" data-copy="all"><code>.venv/bin/ormaos exceptions r1:e1</code></p></li>
@@ -3618,6 +3966,36 @@ print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where o
       });
       var job = data.scenarios[0];
 
+      // The suggested path: a step is done once its screen was opened, by
+      // any button, and the first step not done is the one to take now.
+      var path = document.getElementById("path");
+      var hops = Array.prototype.slice.call(path.querySelectorAll(".hop"));
+
+      function markPath() {
+        var here = job.trail[job.trail.length - 1];
+        var next = true;
+        hops.forEach(function (hop) {
+          var of = jobs[hop.getAttribute("data-scenario")];
+          var id = hop.getAttribute("data-node");
+          var done = of.seen.indexOf(id) > -1;
+          hop.classList.toggle("done", done);
+          hop.classList.toggle("now", !done && next);
+          if (!done) next = false;
+          if (of === job && id === here) hop.setAttribute("aria-current", "step");
+          else hop.removeAttribute("aria-current");
+        });
+      }
+
+      hops.forEach(function (hop) {
+        hop.addEventListener("click", function (event) {
+          event.preventDefault();
+          job = jobs[hop.getAttribute("data-scenario")];
+          go(hop.getAttribute("data-node"));
+          // On a short screen the terminal is below the steps: bring both up.
+          if (term.getBoundingClientRect().top > window.innerHeight * 0.5) path.scrollIntoView();
+        });
+      });
+
       function button(id, command) {
         var b = el("button", "go" + (job.seen.indexOf(id) > -1 ? " was" : ""), command);
         b.type = "button";
@@ -3676,6 +4054,8 @@ print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where o
           tab.tabIndex = on ? 0 : -1;
           if (on) screen.setAttribute("aria-labelledby", tab.id);
         });
+
+        markPath();
 
         if (focus) {
           if (term.getBoundingClientRect().top < 0) term.scrollIntoView();
