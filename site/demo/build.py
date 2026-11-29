@@ -452,7 +452,9 @@ def page(data, k2):
         "shows what that command printed, so you go through the recording the way a coding agent does.</p>")
     add('<ul class="rows">')
     add(f'<li><b>order-sync</b> (inventory): a fresh copy of the job after <code>./reset.sh</code>, then one run. '
-        f"A second run, <code>{esc(first['facts']['second'])}</code>, has the lines of one function.</li>")
+        f"A second run, <code>{esc(first['facts']['second'])}</code>, with no <code>./reset.sh</code> between the "
+        "two, has the lines of one function: the orders of the first run are already applied, so it has fewer "
+        "calls than a run after a reset.</li>")
     add(f'<li><b>freight-quote</b> (two nights): the job quotes the freight of tomorrow\'s shipments from a '
         f"carrier's rate API. The first run is the night before last, {facts['shipments'][0]} shipments, with "
         f"{facts['used'][0]} of the account's {facts['calls_per_day']} calls of the day used when it started; the "
@@ -572,7 +574,8 @@ def page(data, k2):
     add('<ol class="steps">')
     add('<li class="step"><h3>Read the recording</h3><p>Each answer ends with <code>next:</code>. The first one:</p>'
         '<p class="chip" data-copy="all"><code>.venv/bin/ormaos exceptions r1:e1</code></p></li>')
-    add('<li class="step"><h3>Hand it to your coding agent</h3><p>In your project, this shows the change to '
+    add('<li class="step"><h3>Hand it to your coding agent</h3><p>In your project, with the environment '
+        "where Ormaos is installed active (<code>source .venv/bin/activate</code>), this shows the change to "
         "<code>AGENTS.md</code> as a diff and then adds one line to it. Without <code>--write</code> it prints the "
         "line and touches no file.</p>"
         '<p class="chip" data-copy="all"><code>ormaos guide --agents-md --write</code></p>'
