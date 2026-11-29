@@ -3098,7 +3098,7 @@ def verb_table(sits, group):
 # ---------------------------------------------------------------- index
 
 
-HEADLINE_ARMS = [("ormaos", "with an Ormaos recording"), ("raw", "with a raw trace"), ("none", "with only the code")]
+HEADLINE_ARMS = [("ormaos", "with an Ormaos recording"), ("raw", "with a raw trace"), ("none", "with only the folder the execution left")]
 
 
 def knows2_sentence(k2):

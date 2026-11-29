@@ -61,7 +61,7 @@ class Pages(unittest.TestCase):
         self.assertIn('in the environment "controlled: container, network limited to the model host"', overview)
         self.assertIn(f"agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/{OPUS.name}", overview)
         self.assertIn("in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; "
-                      "with only the code, 147.", overview)
+                      "with only the folder the execution left, 147.", overview)
         self.assertIn('2026-11-27, in the environment "earlier: bubblewrap, network open"', overview)
         knows2 = (self.shown / "benchmarks" / "knows2.md").read_text()
         self.assertIn("### The container", knows2)

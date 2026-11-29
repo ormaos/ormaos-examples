@@ -4,7 +4,7 @@ What Ormaos does, measured. Every number on these pages is read from a results f
 
 Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.
 
-A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the code, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.
+A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the folder the execution left, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.
 
 **Mean score per arm, knows2.** The mean score of the runs of each arm, with its 95% bootstrap interval. none 0.68 (0.54 to 0.82); raw 0.87 (0.79 to 0.95); ormaos 0.95 (0.90 to 0.99); ormaos-values 0.95 (0.90 to 0.99).
 
