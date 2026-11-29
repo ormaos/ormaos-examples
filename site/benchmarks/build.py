@@ -2408,6 +2408,10 @@ def ratio_chart(cid, over, width=None, left=270):
 def overhead_page(over):
     commit = over.source["commit"]
     results_url = f"{ORMAOS}/blob/{commit}/{over.source['path']}"
+    # The commit that was measured, when the results file names it; the file
+    # itself may have been committed later.
+    named = re.match(r"[0-9a-f]{40}", over.facts.get("Commit of ormaos-python", ""))
+    measured = named.group(0) if named else commit
     chart = ratio_chart("ratios", over)
     blocks = [chart]
     for title_w, about, header, wrows, notes in over.workloads:
@@ -2420,7 +2424,8 @@ def overhead_page(over):
     cpu, io = over.workloads[0], over.workloads[1]
     cpu_d, io_d = over.default(cpu[3]), over.default(io[3])
     sections = [Section("top", "overhead: what recording adds to the time of a run", [
-        P(f"N = {over.facts['N']}. {over.intro}", "lead"),
+        P(f"The run of {over.facts['When'].split(' ')[0]}, at commit `{measured[:7]}` of ormaos-python. "
+          f"N = {over.facts['N']}. {over.intro}", "lead"),
         P(SENTENCE, "sentence"),
         Facts([(f"x{cpu_d['ratio']:.2f}", f"{cpu[0]}, the default capability set, median "
                 f"{cpu_d['Median (ms)']} ms"),
@@ -2434,7 +2439,8 @@ def overhead_page(over):
     sections.append(Section("this-run", "This run", [
         UL([f"Results file: [`{over.source['path']}`]({results_url}) of ormaos-python, written by "
             f"[`bench/run.py`]({ORMAOS}/blob/{commit}/bench/run.py)",
-            f"Ormaos commit: [`{commit[:7]}`]({ORMAOS}/commit/{commit}), version {over.facts['Ormaos']}",
+            f"Ormaos commit that was measured: [`{measured[:7]}`]({ORMAOS}/commit/{measured}), version "
+            f"{over.facts['Ormaos']}",
             f"The copy these pages read: [`{rel(OVERHEAD / 'RESULTS.md')}`]({EXAMPLES}/blob/main/"
             f"{rel(OVERHEAD / 'RESULTS.md')}), taken by `site/benchmarks/build.py --overhead`",
             f"Date: {over.facts['When']}",
@@ -2442,7 +2448,7 @@ def overhead_page(over):
         P("To run it again: Linux or another POSIX system, Python 3.12 or newer, and "
           "[uv](https://docs.astral.sh/uv/)."),
         Commands(["git clone https://github.com/ormaos/ormaos-python && cd ormaos-python",
-                  f"git checkout {commit[:7]}",
+                  f"git checkout {measured[:7]}",
                   f"uv run python bench/run.py --runs {over.runs}"]),
     ]))
     return "overhead: what recording adds to the time of a run", sections
@@ -3092,17 +3098,41 @@ def verb_table(sits, group):
 # ---------------------------------------------------------------- index
 
 
+HEADLINE_ARMS = [("ormaos", "with an Ormaos recording"), ("raw", "with a raw trace"), ("none", "with only the code")]
+
+
+def knows2_sentence(k2):
+    """What a knows2 run measured, in one sentence, from its records."""
+    arms = [(arm, words) for arm, words in HEADLINE_ARMS if arm in k2.arms]
+    counts = {arm: k2.outcome_counts(arm) for arm, _ in arms}
+    totals = {arm: sum(c.values()) for arm, c in counts.items()}
+    same = len(set(totals.values())) == 1
+    parts = []
+    for i, (arm, words) in enumerate(arms):
+        of = f" of {totals[arm]}" if i == 0 or not same else ""
+        parts.append(f"{words}, {counts[arm]['right']}{of}" + (" right" if i == 0 or not same else ""))
+    claude = all(a.startswith("claude-code") for a in k2.agents)
+    who = "A Claude coding agent" if claude else "A coding agent"
+    isolated = "isolated " if k2.environment.startswith("controlled") else ""
+    return (f"{who} answered questions about what happened inside {len(k2.names)} Python executions, in "
+            f"{len(k2.records)} {isolated}runs: " + "; ".join(parts) + ".")
+
+
+def knows2_not_right(k2):
+    """The null and the wrong answers of the arms of the headline."""
+    arms = [arm for arm, _ in HEADLINE_ARMS if arm in k2.arms]
+    counts = {arm: k2.outcome_counts(arm) for arm in arms}
+    return ("Null answers, in the same order: " + ", ".join(str(counts[a]["null"]) for a in arms)
+            + ". Wrong answers: " + ", ".join(str(counts[a]["wrong"]) for a in arms) + ".")
+
+
 def index_page(k2, k2s, k1s, fixes, over, sits):
     k1, fix = k1s[0], fixes[0]
     cpu, io = over.workloads[0], over.workloads[1]
     agents = sorted({r["_agent"] for runs in (k2s, k1s, fixes) for run in runs for r in run.records})
 
-    # The headline: knows2's answers, ormaos against none
-    o, n = k2.outcome_counts("ormaos"), k2.outcome_counts("none")
-    headline = (f"In knows2, with an Ormaos recording (`ormaos`) the agent answered {o['right']} of "
-                f"{sum(o.values())} questions right, over its {len(k2.of('ormaos'))} runs; with only the folder "
-                f"(`none`), {n['right']} of {sum(n.values())}. Null answers: {o['null']} and {n['null']}. "
-                f"Wrong answers: {o['wrong']} and {n['wrong']}.")
+    # The headline: what knows2 measured, and the answers that were not right
+    headline = knows2_sentence(k2) + " " + knows2_not_right(k2)
     from_run = (f"From the knows2 run of {k2.date}, in the environment \"{k2.environment}\", agent "
                 + joined(code(a) for a in k2.agents) + f": [`{rel(k2.folder)}`]({tree(k2.commit, k2.folder)}).")
     others = [run for run in k2s if run is not k2]

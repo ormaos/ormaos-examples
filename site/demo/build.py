@@ -345,6 +345,7 @@ def knows2():
                      **k2.outcome_counts(arm)}
     pairs = bench.overlapping({a: k2.interval(a) for a in k2.arms})
     return {
+        "sentence": bench.knows2_sentence(k2), "not_right": bench.knows2_not_right(k2),
         "bench": bench, "date": k2.date, "environment": k2.environment, "agents": k2.agents,
         "folder": bench.rel(k2.folder), "folder_url": bench.tree(k2.commit, k2.folder),
         "tasks": len(k2.names), "records": len(k2.records), "arms": arms,
@@ -594,11 +595,7 @@ def page(data, k2):
     add('<section class="band" id="measured" aria-labelledby="measured-title">')
     add('<p class="kicker">The benchmark</p>')
     add('<h2 id="measured-title">Measured</h2>')
-    add(f"<p>In knows2, {k2['tasks']} executions with questions written by a model that was not told about Ormaos, "
-        f"with an Ormaos recording (<code>ormaos</code>) the agent answered {o['right']} of "
-        f"{o['right'] + o['null'] + o['wrong']} questions right, over its {o['runs']} runs; with only the folder "
-        f"(<code>none</code>), {no['right']} of {no['right'] + no['null'] + no['wrong']}. Null answers: {o['null']} "
-        f"and {no['null']}. Wrong answers: {o['wrong']} and {no['wrong']}.</p>")
+    add(f"<p>{html.escape(k2['sentence'])} {html.escape(k2['not_right'])}</p>")
     add('<div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th>'
         '<th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th>'
         '<th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>')

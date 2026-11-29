@@ -90,7 +90,7 @@
 <h1 id="top-title">Benchmarks</h1>
 <p class="lead">What Ormaos does, measured. Every number on these pages is read from a results file by a script, never typed by hand.</p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
-<p class="headline">In knows2, with an Ormaos recording (<code>ormaos</code>) the agent answered 202 of 213 questions right, over its 27 runs; with only the folder (<code>none</code>), 147 of 213. Null answers: 10 and 66. Wrong answers: 1 and 0.</p>
+<p class="headline">A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the code, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.</p>
 <div class="pair">
 <div>
 <figure class="chart">
@@ -468,13 +468,13 @@
 <p class="more"><a href="/benchmarks/fix/">The programs, the check and every run</a></p>
 </li>
 <li class="card">
-<p class="kicker">overhead · 2026-11-27 · N = 20 runs per row</p>
+<p class="kicker">overhead · 2026-11-28 · N = 20 runs per row</p>
 <h3>What recording adds to the time of a run</h3>
 <p>The median time of a recorded run, as a multiple of the same run without Ormaos, per capability set and workload, on a log scale.</p>
 <figure class="chart">
 <svg viewBox="0 0 500 210" role="img" aria-labelledby="c-overhead-t c-overhead-d" xmlns="http://www.w3.org/2000/svg">
 <title id="c-overhead-t">Time of a recorded run, as a multiple of the same run without Ormaos</title>
-<desc id="c-overhead-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.59 (130.2 ms), I/O x2.50 (86.3 ms); calls and exceptions: CPU-bound x31.17 (2544.4 ms), I/O x4.00 (138.0 ms); calls, exceptions and path: CPU-bound x33.58 (2741.4 ms), I/O x4.10 (141.7 ms); calls, exceptions and io (the default): CPU-bound x34.28 (2798.2 ms), I/O x7.69 (265.7 ms).</desc>
+<desc id="c-overhead-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.68 (143.4 ms), I/O x2.62 (95.2 ms); calls and exceptions: CPU-bound x30.15 (2573.7 ms), I/O x4.10 (149.1 ms); calls, exceptions and path: CPU-bound x32.44 (2768.6 ms), I/O x4.19 (152.2 ms); calls, exceptions and io (the default): CPU-bound x31.76 (2711.0 ms), I/O x7.57 (274.9 ms).</desc>
 <circle class="s1 dot" cx="256" cy="16" r="6"/>
 <text x="268" y="20.5">CPU-bound</text>
 <circle class="s2 dot" cx="374" cy="16" r="6"/>
@@ -494,27 +494,27 @@
 <line class="grid" x1="470" y1="40" x2="470" y2="176"/>
 <text x="470" y="196" text-anchor="middle">x100</text>
 <text class="label" x="236" y="61.5" text-anchor="end">context only</text>
-<circle class="s1 dot" cx="272.2" cy="52" r="5"><title>context only, CPU-bound: x1.59 (130.2 ms)</title></circle>
-<circle class="s2 dot" cx="293.8" cy="62" r="5"><title>context only, I/O: x2.50 (86.3 ms)</title></circle>
+<circle class="s1 dot" cx="274.8" cy="52" r="5"><title>context only, CPU-bound: x1.68 (143.4 ms)</title></circle>
+<circle class="s2 dot" cx="296" cy="62" r="5"><title>context only, I/O: x2.62 (95.2 ms)</title></circle>
 <text class="label" x="236" y="95.5" text-anchor="end">calls and exceptions</text>
-<circle class="s1 dot" cx="414.3" cy="86" r="5"><title>calls and exceptions, CPU-bound: x31.17 (2544.4 ms)</title></circle>
-<circle class="s2 dot" cx="316.2" cy="96" r="5"><title>calls and exceptions, I/O: x4.00 (138.0 ms)</title></circle>
+<circle class="s1 dot" cx="412.7" cy="86" r="5"><title>calls and exceptions, CPU-bound: x30.15 (2573.7 ms)</title></circle>
+<circle class="s2 dot" cx="317.4" cy="96" r="5"><title>calls and exceptions, I/O: x4.10 (149.1 ms)</title></circle>
 <text class="label" x="236" y="129.5" text-anchor="end">calls, exceptions and path</text>
-<circle class="s1 dot" cx="417.9" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x33.58 (2741.4 ms)</title></circle>
-<circle class="s2 dot" cx="317.4" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.10 (141.7 ms)</title></circle>
+<circle class="s1 dot" cx="416.2" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x32.44 (2768.6 ms)</title></circle>
+<circle class="s2 dot" cx="318.4" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.19 (152.2 ms)</title></circle>
 <text class="label" x="236" y="163.5" text-anchor="end">calls, exceptions and io, the default</text>
-<circle class="s1 dot" cx="418.9" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x34.28 (2798.2 ms)</title></circle>
-<circle class="s2 dot" cx="347.5" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.69 (265.7 ms)</title></circle>
+<circle class="s1 dot" cx="415.2" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x31.76 (2711.0 ms)</title></circle>
+<circle class="s2 dot" cx="346.7" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.57 (274.9 ms)</title></circle>
 </svg>
 </figure>
 <div class="table-wrap">
 <table class="results">
 <thead><tr><th scope="col">Capability set</th><th scope="col">CPU-bound</th><th scope="col">I/O</th></tr></thead>
 <tbody>
-<tr><td>context only</td><td>x1.59</td><td>x2.50</td></tr>
-<tr><td>calls and exceptions</td><td>x31.17</td><td>x4.00</td></tr>
-<tr><td>calls, exceptions and path</td><td>x33.58</td><td>x4.10</td></tr>
-<tr><td>calls, exceptions and io (the default)</td><td>x34.28</td><td>x7.69</td></tr>
+<tr><td>context only</td><td>x1.68</td><td>x2.62</td></tr>
+<tr><td>calls and exceptions</td><td>x30.15</td><td>x4.10</td></tr>
+<tr><td>calls, exceptions and path</td><td>x32.44</td><td>x4.19</td></tr>
+<tr><td>calls, exceptions and io (the default)</td><td>x31.76</td><td>x7.57</td></tr>
 </tbody>
 </table>
 </div>

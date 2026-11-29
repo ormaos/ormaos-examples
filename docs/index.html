@@ -2655,7 +2655,7 @@ io: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r2:i77]
 io: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 429 from carrier.py:37  [r2:i41]
 io: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]
-io: 9x file write data/carrier.json from carrier.py:70  [r2:i8]
+io: 9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r2:i4]
 ... 1 more lines of code repeated io: ormaos io r2
 logs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
@@ -3413,7 +3413,7 @@ print(c.execute(\&quot;select count(*),sum(quantity) from applied_orders where o
 <section class="band" id="measured" aria-labelledby="measured-title">
 <p class="kicker">The benchmark</p>
 <h2 id="measured-title">Measured</h2>
-<p>In knows2, 9 executions with questions written by a model that was not told about Ormaos, with an Ormaos recording (<code>ormaos</code>) the agent answered 202 of 213 questions right, over its 27 runs; with only the folder (<code>none</code>), 147 of 213. Null answers: 10 and 66. Wrong answers: 1 and 0.</p>
+<p>A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the code, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.</p>
 <div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th><th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>
 <tr><td><code>none</code></td><td>27</td><td>0.68</td><td>0.54 to 0.82</td><td>147</td><td>66</td><td>0</td></tr>
 <tr><td><code>raw</code></td><td>27</td><td>0.87</td><td>0.79 to 0.95</td><td>186</td><td>27</td><td>0</td></tr>

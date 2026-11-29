@@ -37,6 +37,8 @@ The runs of knows2 made by `agent-bench/harness` (`agent-bench/harness/results/k
 
 CI runs it with `--check`, which fails when `benchmarks/` or `benchmarks.md` is not what a fresh build writes. `--overhead ../ormaos-python` first takes `bench/RESULTS.md` again from a checkout of ormaos-python, with the commit that last changed it. The build names the commit that added each results file, so it needs the full git history.
 
+The headline sentence of the overview is written by `knows2_sentence` of `site/benchmarks/build.py` from the records of that run (the agent, the executions, the runs, the right answers per arm); the "Measured" section of the demo page shows the same sentence. The overhead page names the commit of ormaos-python that was measured, as the results file states it, and shows one run: the most recent `bench/RESULTS.md` taken with `--overhead`.
+
 The pages link to each other with absolute paths under `/benchmarks/`. On ormaos.com, `ormaos-demo-proxy` passes `ormaos.com/benchmarks*` to this Pages project with the path kept, as it does for `/demo`.
 
 ## Looking at it locally

@@ -4,7 +4,7 @@ What Ormaos does, measured. Every number on these pages is read from a results f
 
 Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.
 
-In knows2, with an Ormaos recording (`ormaos`) the agent answered 202 of 213 questions right, over its 27 runs; with only the folder (`none`), 147 of 213. Null answers: 10 and 66. Wrong answers: 1 and 0.
+A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the code, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.
 
 **Mean score per arm, knows2.** The mean score of the runs of each arm, with its 95% bootstrap interval. none 0.68 (0.54 to 0.82); raw 0.87 (0.79 to 0.95); ormaos 0.95 (0.90 to 0.99); ormaos-values 0.95 (0.90 to 0.99).
 
@@ -167,18 +167,18 @@ A coding agent changes a program that behaved otherwise than its README on one n
 
 ### What recording adds to the time of a run
 
-*overhead · 2026-11-27 · N = 20 runs per row*
+*overhead · 2026-11-28 · N = 20 runs per row*
 
 The median time of a recorded run, as a multiple of the same run without Ormaos, per capability set and workload, on a log scale.
 
-**Time of a recorded run, as a multiple of the same run without Ormaos.** The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.59 (130.2 ms), I/O x2.50 (86.3 ms); calls and exceptions: CPU-bound x31.17 (2544.4 ms), I/O x4.00 (138.0 ms); calls, exceptions and path: CPU-bound x33.58 (2741.4 ms), I/O x4.10 (141.7 ms); calls, exceptions and io (the default): CPU-bound x34.28 (2798.2 ms), I/O x7.69 (265.7 ms).
+**Time of a recorded run, as a multiple of the same run without Ormaos.** The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.68 (143.4 ms), I/O x2.62 (95.2 ms); calls and exceptions: CPU-bound x30.15 (2573.7 ms), I/O x4.10 (149.1 ms); calls, exceptions and path: CPU-bound x32.44 (2768.6 ms), I/O x4.19 (152.2 ms); calls, exceptions and io (the default): CPU-bound x31.76 (2711.0 ms), I/O x7.57 (274.9 ms).
 
 | Capability set | CPU-bound | I/O |
 |---|---:|---:|
-| context only | x1.59 | x2.50 |
-| calls and exceptions | x31.17 | x4.00 |
-| calls, exceptions and path | x33.58 | x4.10 |
-| calls, exceptions and io (the default) | x34.28 | x7.69 |
+| context only | x1.68 | x2.62 |
+| calls and exceptions | x30.15 | x4.10 |
+| calls, exceptions and path | x32.44 | x4.19 |
+| calls, exceptions and io (the default) | x31.76 | x7.57 |
 
 [Every capability set, and the machine](https://ormaos.com/benchmarks/overhead/)
 
