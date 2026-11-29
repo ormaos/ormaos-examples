@@ -88,11 +88,11 @@
 
 <section class="band first" id="top" aria-labelledby="top-title">
 <h1 id="top-title">overhead: what recording adds to the time of a run</h1>
-<p class="lead">N = 20 runs of each row, after 1 discarded; the rows take turns. Written by <code>bench/run.py</code>. Each row is the whole command, from start to exit, in milliseconds of wall-clock time: for <code>ormaos run</code> that includes starting the CLI, running the program, and reading the recording to print the summary.</p>
+<p class="lead">The run of 2026-11-28, at commit <code>0881a3d</code> of ormaos-python. N = 20 runs of each row, after 1 discarded; the rows take turns. Written by <code>bench/run.py</code>. Each row is the whole command, from start to exit, in milliseconds of wall-clock time: for <code>ormaos run</code> that includes starting the CLI, running the program, and reading the recording to print the summary.</p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
 <dl class="facts bench">
-  <div><dt>CPU-bound workload, the default capability set, median 2798.2 ms</dt><dd>x34.28</dd></div>
-  <div><dt>I/O workload, the default capability set, median 265.7 ms</dt><dd>x7.69</dd></div>
+  <div><dt>CPU-bound workload, the default capability set, median 2711.0 ms</dt><dd>x31.76</dd></div>
+  <div><dt>I/O workload, the default capability set, median 274.9 ms</dt><dd>x7.57</dd></div>
 </dl>
 <nav class="toc" aria-label="On this page">
 <h2>On this page</h2>
@@ -111,7 +111,7 @@
 <div class="wide-only">
 <svg viewBox="0 0 1060 210" role="img" aria-labelledby="ratios-t ratios-d" xmlns="http://www.w3.org/2000/svg">
 <title id="ratios-t">Time of a recorded run, as a multiple of the same run without Ormaos</title>
-<desc id="ratios-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.59 (130.2 ms), I/O x2.50 (86.3 ms); calls and exceptions: CPU-bound x31.17 (2544.4 ms), I/O x4.00 (138.0 ms); calls, exceptions and path: CPU-bound x33.58 (2741.4 ms), I/O x4.10 (141.7 ms); calls, exceptions and io (the default): CPU-bound x34.28 (2798.2 ms), I/O x7.69 (265.7 ms).</desc>
+<desc id="ratios-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.68 (143.4 ms), I/O x2.62 (95.2 ms); calls and exceptions: CPU-bound x30.15 (2573.7 ms), I/O x4.10 (149.1 ms); calls, exceptions and path: CPU-bound x32.44 (2768.6 ms), I/O x4.19 (152.2 ms); calls, exceptions and io (the default): CPU-bound x31.76 (2711.0 ms), I/O x7.57 (274.9 ms).</desc>
 <circle class="s1 dot" cx="276" cy="16" r="6"/>
 <text x="288" y="20.5">CPU-bound</text>
 <circle class="s2 dot" cx="394" cy="16" r="6"/>
@@ -131,23 +131,23 @@
 <line class="grid" x1="1030" y1="40" x2="1030" y2="176"/>
 <text x="1030" y="196" text-anchor="middle">x100</text>
 <text class="label" x="256" y="61.5" text-anchor="end">context only</text>
-<circle class="s1 dot" cx="346.5" cy="52" r="5"><title>context only, CPU-bound: x1.59 (130.2 ms)</title></circle>
-<circle class="s2 dot" cx="421.2" cy="62" r="5"><title>context only, I/O: x2.50 (86.3 ms)</title></circle>
+<circle class="s1 dot" cx="355.6" cy="52" r="5"><title>context only, CPU-bound: x1.68 (143.4 ms)</title></circle>
+<circle class="s2 dot" cx="429" cy="62" r="5"><title>context only, I/O: x2.62 (95.2 ms)</title></circle>
 <text class="label" x="256" y="95.5" text-anchor="end">calls and exceptions</text>
-<circle class="s1 dot" cx="837.6" cy="86" r="5"><title>calls and exceptions, CPU-bound: x31.17 (2544.4 ms)</title></circle>
-<circle class="s2 dot" cx="498.8" cy="96" r="5"><title>calls and exceptions, I/O: x4.00 (138.0 ms)</title></circle>
+<circle class="s1 dot" cx="832.1" cy="86" r="5"><title>calls and exceptions, CPU-bound: x30.15 (2573.7 ms)</title></circle>
+<circle class="s2 dot" cx="502.9" cy="96" r="5"><title>calls and exceptions, I/O: x4.10 (149.1 ms)</title></circle>
 <text class="label" x="256" y="129.5" text-anchor="end">calls, exceptions and path</text>
-<circle class="s1 dot" cx="849.9" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x33.58 (2741.4 ms)</title></circle>
-<circle class="s2 dot" cx="502.9" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.10 (141.7 ms)</title></circle>
+<circle class="s1 dot" cx="844.2" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x32.44 (2768.6 ms)</title></circle>
+<circle class="s2 dot" cx="506.4" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.19 (152.2 ms)</title></circle>
 <text class="label" x="256" y="163.5" text-anchor="end">calls, exceptions and io, the default</text>
-<circle class="s1 dot" cx="853.3" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x34.28 (2798.2 ms)</title></circle>
-<circle class="s2 dot" cx="606.7" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.69 (265.7 ms)</title></circle>
+<circle class="s1 dot" cx="840.7" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x31.76 (2711.0 ms)</title></circle>
+<circle class="s2 dot" cx="604.1" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.57 (274.9 ms)</title></circle>
 </svg>
 </div>
 <div class="narrow-only">
 <svg viewBox="0 0 600 210" role="img" aria-labelledby="ratios-n-t ratios-n-d" xmlns="http://www.w3.org/2000/svg">
 <title id="ratios-n-t">Time of a recorded run, as a multiple of the same run without Ormaos</title>
-<desc id="ratios-n-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.59 (130.2 ms), I/O x2.50 (86.3 ms); calls and exceptions: CPU-bound x31.17 (2544.4 ms), I/O x4.00 (138.0 ms); calls, exceptions and path: CPU-bound x33.58 (2741.4 ms), I/O x4.10 (141.7 ms); calls, exceptions and io (the default): CPU-bound x34.28 (2798.2 ms), I/O x7.69 (265.7 ms).</desc>
+<desc id="ratios-n-d">The median wall time of each capability set divided by the median without Ormaos, per workload, on a log scale. context only: CPU-bound x1.68 (143.4 ms), I/O x2.62 (95.2 ms); calls and exceptions: CPU-bound x30.15 (2573.7 ms), I/O x4.10 (149.1 ms); calls, exceptions and path: CPU-bound x32.44 (2768.6 ms), I/O x4.19 (152.2 ms); calls, exceptions and io (the default): CPU-bound x31.76 (2711.0 ms), I/O x7.57 (274.9 ms).</desc>
 <circle class="s1 dot" cx="276" cy="16" r="6"/>
 <text x="288" y="20.5">CPU-bound</text>
 <circle class="s2 dot" cx="394" cy="16" r="6"/>
@@ -167,17 +167,17 @@
 <line class="grid" x1="570" y1="40" x2="570" y2="176"/>
 <text x="570" y="196" text-anchor="middle">x100</text>
 <text class="label" x="256" y="61.5" text-anchor="end">context only</text>
-<circle class="s1 dot" cx="300.2" cy="52" r="5"><title>context only, CPU-bound: x1.59 (130.2 ms)</title></circle>
-<circle class="s2 dot" cx="329.7" cy="62" r="5"><title>context only, I/O: x2.50 (86.3 ms)</title></circle>
+<circle class="s1 dot" cx="303.8" cy="52" r="5"><title>context only, CPU-bound: x1.68 (143.4 ms)</title></circle>
+<circle class="s2 dot" cx="332.7" cy="62" r="5"><title>context only, I/O: x2.62 (95.2 ms)</title></circle>
 <text class="label" x="256" y="95.5" text-anchor="end">calls and exceptions</text>
-<circle class="s1 dot" cx="494.1" cy="86" r="5"><title>calls and exceptions, CPU-bound: x31.17 (2544.4 ms)</title></circle>
-<circle class="s2 dot" cx="360.3" cy="96" r="5"><title>calls and exceptions, I/O: x4.00 (138.0 ms)</title></circle>
+<circle class="s1 dot" cx="491.9" cy="86" r="5"><title>calls and exceptions, CPU-bound: x30.15 (2573.7 ms)</title></circle>
+<circle class="s2 dot" cx="361.9" cy="96" r="5"><title>calls and exceptions, I/O: x4.10 (149.1 ms)</title></circle>
 <text class="label" x="256" y="129.5" text-anchor="end">calls, exceptions and path</text>
-<circle class="s1 dot" cx="498.9" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x33.58 (2741.4 ms)</title></circle>
-<circle class="s2 dot" cx="361.9" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.10 (141.7 ms)</title></circle>
+<circle class="s1 dot" cx="496.7" cy="120" r="5"><title>calls, exceptions and path, CPU-bound: x32.44 (2768.6 ms)</title></circle>
+<circle class="s2 dot" cx="363.3" cy="130" r="5"><title>calls, exceptions and path, I/O: x4.19 (152.2 ms)</title></circle>
 <text class="label" x="256" y="163.5" text-anchor="end">calls, exceptions and io, the default</text>
-<circle class="s1 dot" cx="500.3" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x34.28 (2798.2 ms)</title></circle>
-<circle class="s2 dot" cx="402.9" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.69 (265.7 ms)</title></circle>
+<circle class="s1 dot" cx="495.3" cy="154" r="5"><title>calls, exceptions and io, the default, CPU-bound: x31.76 (2711.0 ms)</title></circle>
+<circle class="s2 dot" cx="401.9" cy="164" r="5"><title>calls, exceptions and io, the default, I/O: x7.57 (274.9 ms)</title></circle>
 </svg>
 </div>
 </figure>
@@ -185,10 +185,10 @@
 <table class="results">
 <thead><tr><th scope="col">Capability set</th><th scope="col">CPU-bound</th><th scope="col">I/O</th></tr></thead>
 <tbody>
-<tr><td>context only</td><td>x1.59</td><td>x2.50</td></tr>
-<tr><td>calls and exceptions</td><td>x31.17</td><td>x4.00</td></tr>
-<tr><td>calls, exceptions and path</td><td>x33.58</td><td>x4.10</td></tr>
-<tr><td>calls, exceptions and io (the default)</td><td>x34.28</td><td>x7.69</td></tr>
+<tr><td>context only</td><td>x1.68</td><td>x2.62</td></tr>
+<tr><td>calls and exceptions</td><td>x30.15</td><td>x4.10</td></tr>
+<tr><td>calls, exceptions and path</td><td>x32.44</td><td>x4.19</td></tr>
+<tr><td>calls, exceptions and io (the default)</td><td>x31.76</td><td>x7.57</td></tr>
 </tbody>
 </table>
 </div>
@@ -198,11 +198,11 @@
 <table class="plain">
 <thead><tr><th scope="col">Capability set</th><th scope="col">Command</th><th scope="col">Median (ms)</th><th scope="col">p25-p75 (ms)</th><th scope="col">Min-max (ms)</th><th scope="col">Added to the median</th><th scope="col">Recorded in one run</th></tr></thead>
 <tbody>
-<tr><td>without Ormaos</td><td><code>python</code></td><td>81.6</td><td>80.2-82.2</td><td>78.4-99.5</td><td></td><td>nothing</td></tr>
-<tr><td>context only</td><td><code>ormaos run -- env -u ORMAOS_DIR python</code></td><td>130.2</td><td>128.6-131.0</td><td>127.0-133.9</td><td>48.6 (x1.59)</td><td>the context of the command</td></tr>
-<tr><td>calls and exceptions</td><td><code>ormaos run --no-io -- python</code></td><td>2544.4</td><td>2536.5-2557.0</td><td>2514.1-2586.4</td><td>2462.8 (x31.17)</td><td>150,002 calls, 0 exceptions, 0 io events</td></tr>
-<tr><td>calls, exceptions and path</td><td><code>ormaos run --no-io --path cpu_bound.py:score -- python</code></td><td>2741.4</td><td>2726.9-2757.1</td><td>2705.1-2886.5</td><td>2659.7 (x33.58)</td><td>150,002 calls, 0 exceptions, 150,000 lines, 0 io events</td></tr>
-<tr><td>calls, exceptions and io (the default)</td><td><code>ormaos run -- python</code></td><td>2798.2</td><td>2785.0-2810.0</td><td>2770.3-2929.5</td><td>2716.6 (x34.28)</td><td>150,002 calls, 0 exceptions, 0 io events</td></tr>
+<tr><td>without Ormaos</td><td><code>python</code></td><td>85.4</td><td>84.2-86.5</td><td>83.3-116.2</td><td></td><td>nothing</td></tr>
+<tr><td>context only</td><td><code>ormaos run -- env -u ORMAOS_DIR python</code></td><td>143.4</td><td>142.5-144.6</td><td>140.9-157.0</td><td>58.0 (x1.68)</td><td>the context of the command</td></tr>
+<tr><td>calls and exceptions</td><td><code>ormaos run --no-io -- python</code></td><td>2573.7</td><td>2562.3-2591.7</td><td>2548.9-2648.2</td><td>2488.3 (x30.15)</td><td>150,002 calls, 0 exceptions, 0 io events</td></tr>
+<tr><td>calls, exceptions and path</td><td><code>ormaos run --no-io --path cpu_bound.py:score -- python</code></td><td>2768.6</td><td>2747.1-2784.3</td><td>2733.5-2804.3</td><td>2683.2 (x32.44)</td><td>150,002 calls, 0 exceptions, 150,000 lines, 0 io events</td></tr>
+<tr><td>calls, exceptions and io (the default)</td><td><code>ormaos run -- python</code></td><td>2711.0</td><td>2691.9-2723.9</td><td>2637.4-2774.3</td><td>2625.6 (x31.76)</td><td>150,002 calls, 0 exceptions, 0 io events</td></tr>
 </tbody>
 </table>
 </div>
@@ -216,11 +216,11 @@
 <table class="plain">
 <thead><tr><th scope="col">Capability set</th><th scope="col">Command</th><th scope="col">Median (ms)</th><th scope="col">p25-p75 (ms)</th><th scope="col">Min-max (ms)</th><th scope="col">Added to the median</th><th scope="col">Recorded in one run</th></tr></thead>
 <tbody>
-<tr><td>without Ormaos</td><td><code>python</code></td><td>34.5</td><td>34.1-35.2</td><td>33.9-38.7</td><td></td><td>nothing</td></tr>
-<tr><td>context only</td><td><code>ormaos run -- env -u ORMAOS_DIR python</code></td><td>86.3</td><td>85.1-87.0</td><td>83.3-100.9</td><td>51.8 (x2.50)</td><td>the context of the command</td></tr>
-<tr><td>calls and exceptions</td><td><code>ormaos run --no-io -- python</code></td><td>138.0</td><td>136.9-138.8</td><td>136.0-149.4</td><td>103.5 (x4.00)</td><td>2,402 calls, 0 exceptions, 0 io events</td></tr>
-<tr><td>calls, exceptions and path</td><td><code>ormaos run --no-io --path io_bound.py:store -- python</code></td><td>141.7</td><td>140.9-142.7</td><td>140.0-149.7</td><td>107.2 (x4.10)</td><td>2,402 calls, 0 exceptions, 2,000 lines, 0 io events</td></tr>
-<tr><td>calls, exceptions and io (the default)</td><td><code>ormaos run -- python</code></td><td>265.7</td><td>264.0-267.4</td><td>262.5-282.3</td><td>231.2 (x7.69)</td><td>2,402 calls, 0 exceptions, 3,042 io events</td></tr>
+<tr><td>without Ormaos</td><td><code>python</code></td><td>36.3</td><td>35.8-36.9</td><td>35.0-40.0</td><td></td><td>nothing</td></tr>
+<tr><td>context only</td><td><code>ormaos run -- env -u ORMAOS_DIR python</code></td><td>95.2</td><td>94.2-95.9</td><td>93.0-99.4</td><td>58.8 (x2.62)</td><td>the context of the command</td></tr>
+<tr><td>calls and exceptions</td><td><code>ormaos run --no-io -- python</code></td><td>149.1</td><td>148.3-150.0</td><td>145.5-155.3</td><td>112.8 (x4.10)</td><td>2,402 calls, 0 exceptions, 0 io events</td></tr>
+<tr><td>calls, exceptions and path</td><td><code>ormaos run --no-io --path io_bound.py:store -- python</code></td><td>152.2</td><td>151.6-153.0</td><td>148.9-155.6</td><td>115.8 (x4.19)</td><td>2,402 calls, 0 exceptions, 2,000 lines, 0 io events</td></tr>
+<tr><td>calls, exceptions and io (the default)</td><td><code>ormaos run -- python</code></td><td>274.9</td><td>272.8-277.0</td><td>269.8-281.5</td><td>238.6 (x7.57)</td><td>2,402 calls, 0 exceptions, 3,042 io events</td></tr>
 </tbody>
 </table>
 </div>
@@ -238,8 +238,9 @@
   <li>OS: Linux-7.0.0-44-generic-x86_64-with-glibc2.43</li>
   <li>Python: CPython 3.13.17</li>
   <li>Ormaos: 0.0.1</li>
+  <li>Commit of ormaos-python: 0881a3df9b5a1dfc16dbc220704274dcf04e8e66, no uncommitted changes</li>
   <li>Temporary directory: /tmp</li>
-  <li>When: 2026-11-27 13:09 -03</li>
+  <li>When: 2026-11-28 21:36 -03</li>
 </ul>
 </section>
 
@@ -257,17 +258,17 @@
 <section class="band" id="this-run" aria-labelledby="this-run-title">
 <h2 id="this-run-title">This run</h2>
 <ul class="rows">
-  <li>Results file: <a href="https://github.com/ormaos/ormaos-python/blob/968f69776c7c4f9ef5c04867ed7a0c229786bc19/bench/RESULTS.md"><code>bench/RESULTS.md</code></a> of ormaos-python, written by <a href="https://github.com/ormaos/ormaos-python/blob/968f69776c7c4f9ef5c04867ed7a0c229786bc19/bench/run.py"><code>bench/run.py</code></a></li>
-  <li>Ormaos commit: <a href="https://github.com/ormaos/ormaos-python/commit/968f69776c7c4f9ef5c04867ed7a0c229786bc19"><code>968f697</code></a>, version 0.0.1</li>
+  <li>Results file: <a href="https://github.com/ormaos/ormaos-python/blob/498f2faac44770935121bc14b5139a0b4842daac/bench/RESULTS.md"><code>bench/RESULTS.md</code></a> of ormaos-python, written by <a href="https://github.com/ormaos/ormaos-python/blob/498f2faac44770935121bc14b5139a0b4842daac/bench/run.py"><code>bench/run.py</code></a></li>
+  <li>Ormaos commit that was measured: <a href="https://github.com/ormaos/ormaos-python/commit/0881a3df9b5a1dfc16dbc220704274dcf04e8e66"><code>0881a3d</code></a>, version 0.0.1</li>
   <li>The copy these pages read: <a href="https://github.com/ormaos/ormaos-examples/blob/main/site/benchmarks/overhead/RESULTS.md"><code>site/benchmarks/overhead/RESULTS.md</code></a>, taken by <code>site/benchmarks/build.py --overhead</code></li>
-  <li>Date: 2026-11-27 13:09 -03</li>
+  <li>Date: 2026-11-28 21:36 -03</li>
   <li>No agent and no model: this benchmark has no <code>results.jsonl</code> and no streams.</li>
 </ul>
 <p>To run it again: Linux or another POSIX system, Python 3.12 or newer, and <a href="https://docs.astral.sh/uv/">uv</a>.</p>
 <figure class="code sh">
 <figcaption class="code-bar"><span class="code-label">Shell</span></figcaption>
 <pre tabindex="0"><code><span class="cmd">git clone https://github.com/ormaos/ormaos-python &amp;&amp; cd ormaos-python</span>
-<span class="cmd">git checkout 968f697</span>
+<span class="cmd">git checkout 0881a3d</span>
 <span class="cmd">uv run python bench/run.py --runs 20</span></code></pre>
 </figure>
 </section>
