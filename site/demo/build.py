@@ -88,7 +88,7 @@ EXAMPLES = "https://github.com/ormaos/ormaos-examples"
 SITE = "https://ormaos.com"
 SENTENCE = ("Ormaos records and shows what happened inside your Python execution — "
             "the runtime context for your agent and for you.")
-VIDEO = ""  # the address of the 3-minute video: with one, the top of the page has a line that links to it
+VIDEO = "https://youtu.be/Hou9Xl8EF84"  # the address of the 3-minute video: with one, the top of the page has a line that links to it
 LIMIT = 60  # reading commands per job
 SITUATIONS = ("order-sync", "data-pipeline", "freight-quote")  # the three situations the page shows
 DOCS_SITE = "https://docs.ormaos.com"
