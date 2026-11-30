@@ -3170,7 +3170,7 @@ io: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r2:i77]
 io: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 429 from carrier.py:37  [r2:i41]
 io: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]
-io: 9x file write data/carrier.json from carrier.py:70  [r2:i8]
+io: 9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r2:i4]
 ... 1 more lines of code repeated io: ormaos io r2
 logs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
@@ -3187,8 +3187,8 @@ code: git commit not read (the working directory is not inside a git repository)
 io: 137 events (file 81, sqlite 30, http 26)
 io: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]
 io: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]
-io: 26x file write data/carrier.json from carrier.py:70  [r1:i8]
 io: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r1:i4]
+io: 26x file write data/carrier.json from carrier.py:70  [r1:i8]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r1:i111]
 logs: 2 logging records (INFO 2), 2 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
@@ -3831,7 +3831,7 @@ next: ormaos io r2:c17 | ormaos tree r2:c17 | ormaos io r2</span></pre></div>
 </details>
 </section>
 </div>
-<p class="caption">Nothing here is typed: <a href="https://github.com/ormaos/ormaos-examples/blob/main/site/demo/build.py"><code>site/demo/build.py</code></a> installed ormaos-python 0.0.1 at commit <a href="https://github.com/ormaos/ormaos-python/commit/0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6"><code>0af96f6</code></a> on Python 3.14.4, Linux, ran the two jobs and then 121 commands, the ones of the <code>next:</code> lines, breadth first, up to 60 per job. A command shown without a button was not run for this page. The second run of order-sync, <code>ormaos run --path job.py:sync_orders -- python job.py</code>, has no <code>./reset.sh</code> before it: the orders of the first run are already applied, so it has fewer calls than a run after a reset. Durations, times of day, sizes and port numbers are written as <code>…</code>, the folder of the build as <code>/tmp/demo</code> and the folder of Python's standard library as <code>/usr/lib/python3.14</code>. The whole of it is in <a href="terminal.json"><code>terminal.json</code></a>.</p>
+<p class="caption">Nothing here is typed: <a href="https://github.com/ormaos/ormaos-examples/blob/main/site/demo/build.py"><code>site/demo/build.py</code></a> installed ormaos-python 0.0.1 at commit <a href="https://github.com/ormaos/ormaos-python/commit/e918dcbe13136796f701ca9f6dbc5940342ac9f3"><code>e918dcb</code></a> on Python 3.14.4, Linux, ran the two jobs and then 121 commands, the ones of the <code>next:</code> lines, breadth first, up to 60 per job. A command shown without a button was not run for this page. The second run of order-sync, <code>ormaos run --path job.py:sync_orders -- python job.py</code>, has no <code>./reset.sh</code> before it: the orders of the first run are already applied, so it has fewer calls than a run after a reset. Durations, times of day, sizes and port numbers are written as <code>…</code>, the folder of the build as <code>/tmp/demo</code> and the folder of Python's standard library as <code>/usr/lib/python3.14</code>. The whole of it is in <a href="terminal.json"><code>terminal.json</code></a>.</p>
 </div>
 </section>
 <section class="band" id="agent" aria-labelledby="agent-title">
@@ -4022,7 +4022,7 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 <div><dt>Does it follow threads, subprocesses and async code?</dt><dd>Every call, exception, I/O event and logging record says which process, which thread and, inside asyncio, which task it ran in. Python child processes are in the same recording. <a href="https://docs.ormaos.com/python/concepts/subprocesses/">Subprocesses</a></dd></div>
 <div><dt>Can I run it in production?</dt><dd>Not yet. No run in production has been measured: the overhead above is of two small workloads. Web servers that start worker processes (uvicorn, gunicorn) are not in the compatibility matrix. <a href="https://docs.ormaos.com/not-yet/">Not yet</a></dd></div>
 <div><dt>Does it need root access?</dt><dd>No. It is a Python package in the environment of your program (Python 3.12 or newer) and it records from inside the Python process, with <code>sys.monitoring</code> and audit hooks. <a href="https://docs.ormaos.com/python/install/">Install</a></dd></div>
-<div><dt>Where will it not work?</dt><dd>Other languages: it records Python programs. C code inside libraries: calls inside the standard library and installed packages are not recorded, so what a library does in compiled code is seen only at the call of your code that asked for it. A file that is iterated (<code>for line in f</code>, <code>csv.reader(f)</code>) or written by <code>print(..., file=f)</code> is read or written inside C code, so only its <code>open</code> is seen. Windows and macOS: tested on Linux only. What a run could not record is listed in the recording. <a href="https://docs.ormaos.com/python/concepts/not-collected/">Not collected</a></dd></div>
+<div><dt>Where will it not work?</dt><dd>Other languages: it records Python programs. C code inside libraries: calls inside the standard library and installed packages are not recorded, so what a library does in compiled code is seen only at the call of your code that asked for it. A file that is iterated (<code>for line in f</code>, <code>csv.reader(f)</code>) or written by <code>print(..., file=f)</code> is read or written inside C code, so only its <code>open</code> is seen. Windows: not tested. Tested on Linux and macOS, in CI: Python 3.12, 3.13 and 3.14 on Linux, 3.12 and 3.14 on macOS. What a run could not record is listed in the recording. <a href="https://docs.ormaos.com/python/concepts/not-collected/">Not collected</a></dd></div>
 </dl>
 </section>
 <section class="band" id="not-yet" aria-labelledby="not-yet-title">
@@ -4031,7 +4031,7 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 <ul class="rows">
 <li>A package on PyPI. Install from GitHub.</li>
 <li>A stable file format. Today&#x27;s is <code>provisional-0</code>.</li>
-<li>Windows and macOS: not tested.</li>
+<li>Windows: not tested.</li>
 <li>Reading commands for a folder other than <code>./.ormaos</code>.</li>
 <li>Line-by-line reading for <code>tree</code>, <code>exceptions</code>, <code>io</code>, <code>path</code> and <code>diff</code>.</li>
 <li>A way to know which signal ended a process that nothing waited for.</li>
