@@ -4,6 +4,8 @@ N = 108 runs: 9 tasks x 4 arms x 3 runs, model `claude-opus-5-5`, 2026-11-28. An
 
 Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.
 
+**Static context** is the folder: the code and what the execution left. **Runtime context** is a record of the execution itself: a raw trace or an Ormaos recording. The arms keep their names: `none` has static context only, `raw` adds a raw trace, `ormaos` adds an Ormaos recording and `ormaos-values` a recording with values.
+
 *The run of 2026-11-28, in the environment "controlled: container, network limited to the model host". [Every run of knows2](#runs).*
 
 - **0.68**: `none`, mean score, 95% interval 0.54 to 0.82
@@ -12,6 +14,16 @@ Ormaos records and shows what happened inside your Python execution — the runt
 - **0.95**: `ormaos-values`, mean score, 95% interval 0.90 to 0.99
 
 ## Method
+
+**The method of knows2, step by step.**
+
+1. **Program**: 9 small Python programs, one per kind of work
+2. **One execution, recorded**: played once per arm; in 3 of 9 programs, input files are then taken out of the folder
+3. **Questions written blind**: by a model that saw the code and the printed output, told nothing of Ormaos
+4. **Oracle**: one more execution under sys.settrace gives the answer to each question
+5. **4 arms**: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each
+6. **Grading**: by rules written before any run: each answer right, null or wrong
+7. **Analysis**: a script reads the results files and writes these pages
 
 ### The questions: a writer that was not told about Ormaos
 
@@ -98,6 +110,8 @@ The score of a run is the share of the task's questions its `answers.json` got r
 | `ormaos-values` | 27 | 0.95 | 0.90 to 0.99 | 36 s | 6 | 108,912 | 0 |
 
 These 95% intervals overlap: `none` and `raw`; `raw` and `ormaos`; `raw` and `ormaos-values`; `ormaos` and `ormaos-values`. Where two intervals overlap, these runs do not show that one of the two arms scores above the other.
+
+The overview compares the arms: [what changes, and what it costs](https://ormaos.com/benchmarks/#cost), the tasks [in two groups](https://ormaos.com/benchmarks/#groups), [where Ormaos did not help](https://ormaos.com/benchmarks/#not-helped) and [what could have given an agent the answers](https://ormaos.com/benchmarks/#cheat).
 
 ### Tokens and cost per arm
 

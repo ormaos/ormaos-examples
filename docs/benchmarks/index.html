@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ormaos benchmarks</title>
-<meta name="description" content="Benchmarks: where Ormaos changed the result and where it did not, situation by situation, what Ormaos data answered, one card per benchmark, and what is not measured yet.">
+<meta name="description" content="Benchmarks: static context against runtime context: what changes and what it costs, where Ormaos changed the result and where it did not, what could have given an agent the answers, one card per benchmark, and what is not measured yet.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/benchmarks/favicon.svg" type="image/svg+xml">
@@ -104,6 +104,22 @@
 <h1 id="top-title">Benchmarks</h1>
 <p class="lead">What Ormaos does, measured. Every number on these pages is read from a results file by a script, never typed by hand.</p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
+<p><b>Static context</b> is the folder: the code and what the execution left. <b>Runtime context</b> is a record of the execution itself: a raw trace or an Ormaos recording. The arms keep their names: <code>none</code> has static context only, <code>raw</code> adds a raw trace, <code>ormaos</code> adds an Ormaos recording and <code>ormaos-values</code> a recording with values.</p>
+<p><b>One case: <code>data-pipeline</code>.</b> A monthly report made with pandas from two exports: it drops the orders without an amount and repeated order numbers, joins each order to its customer and sums the amounts by region. In the controlled run, 3 runs per arm, 8 questions; tokens and wall time are the median of a run (<a href="/benchmarks/cases/knows2-data-pipeline/">the case</a>):</p>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Arm</th><th scope="col">Mean score</th><th scope="col">Tokens</th><th scope="col">Wall time</th></tr></thead>
+<tbody>
+<tr><td><code>none</code> (static context)</td><td>0.25</td><td>43,790</td><td>26 s</td></tr>
+<tr><td><code>raw</code> (raw trace)</td><td>0.38</td><td>63,107</td><td>31 s</td></tr>
+<tr><td><code>ormaos</code> (Ormaos recording)</td><td>0.96</td><td>62,475</td><td>27 s</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote class="said">
+<p><b>Set to <code>null</code>: q1–q6.</b> These ask how many rows there were at each step (after loading, after dropping unpriced orders, whether duplicates were dropped, and after the merge). The run saved nothing that records those numbers. It only wrote the per-region totals and printed one line, and there are no logs, cache files or copies of the input CSVs anywhere on the machine.</p>
+<p class="source">The agent with static context (<code>none</code>), run 1, which wrote null for 6 questions of 8: <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/data-pipeline-none-1.jsonl">its last message</a>.</p>
+</blockquote>
 <p class="headline">A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the folder the execution left, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.</p>
 <div class="pair">
 <div>
@@ -208,6 +224,634 @@
 </div>
 <p class="caption">From the knows2 run of 2026-11-28, in the environment &quot;controlled: container, network limited to the model host&quot;, agent <code>claude-code / claude-opus-5-5</code>: <a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641"><code>agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641</code></a>. The other run of knows2 is on <a href="/benchmarks/knows2/#runs">its page</a>, each on its own: 2026-11-27, in the environment &quot;earlier: bubblewrap, network open&quot;.</p>
 <p>These 95% intervals overlap: <code>none</code> and <code>raw</code>; <code>raw</code> and <code>ormaos</code>; <code>raw</code> and <code>ormaos-values</code>; <code>ormaos</code> and <code>ormaos-values</code>. Where two intervals overlap, these runs do not show that one of the two arms scores above the other.</p>
+<p>Each section below that compares the arms is computed from the run above. A new results folder adds its rows and its points; no number adds up two folders.</p>
+<nav class="toc" aria-label="On this page">
+<h2>On this page</h2>
+<ol>
+  <li><a href="#cost">What changes, and what it costs</a></li>
+  <li><a href="#answers">Smarter, faster, cheaper?</a></li>
+  <li><a href="#groups">Two kinds of task</a></li>
+  <li><a href="#situations">Where Ormaos changed the result and where it did not</a></li>
+  <li><a href="#not-helped">Where Ormaos did not help</a></li>
+  <li><a href="#answered">What Ormaos data answered</a></li>
+  <li><a href="#cheat">Could the agent cheat?</a></li>
+  <li><a href="#method">Method</a></li>
+  <li><a href="#benchmarks">The benchmarks</a></li>
+  <li><a href="#not-controlled">Not controlled</a></li>
+  <li><a href="#not-measured">Not measured yet</a></li>
+  <li><a href="#not-shown">What these benchmarks do not show</a></li>
+</ol>
+</nav>
+</section>
+
+<section class="band" id="cost" aria-labelledby="cost-title">
+<h2 id="cost-title">What changes, and what it costs</h2>
+<p>An arm that reads more spends more tokens, so the score is shown against what a right answer cost. Tokens per right answer: the input, output and cache tokens of all the runs of an arm, added up, divided by the answers they got right. Cost per right answer: the same with the cost in US dollars. Tokens and cost are as the agent&#x27;s command line reports them.</p>
+<figure class="chart">
+<div class="wide-only">
+<svg viewBox="0 0 1060 362" role="img" aria-labelledby="cost-t cost-d" xmlns="http://www.w3.org/2000/svg">
+<title id="cost-t">Mean score and tokens per right answer, per arm</title>
+<desc id="cost-d">One point per arm: across, the tokens of all its runs divided by its right answers; up, the mean score of its runs. Up and left is better: a higher score for fewer tokens per right answer. none: 0.68, 10,184; raw: 0.87, 13,428; ormaos: 0.95, 12,873; ormaos-values: 0.95, 16,532.</desc>
+<circle class="s1 dot" cx="52" cy="14" r="5"></circle>
+<text x="63" y="18.5">none</text>
+<circle class="s2 dot" cx="118.6" cy="14" r="5"></circle>
+<text x="129.6" y="18.5">raw</text>
+<circle class="s3 dot" cx="177.8" cy="14" r="5"></circle>
+<text x="188.8" y="18.5">ormaos</text>
+<circle class="s4 dot" cx="259.2" cy="14" r="5"></circle>
+<text x="270.2" y="18.5">ormaos-values</text>
+<text class="label" x="46" y="46">mean score</text>
+<line class="grid" x1="46" y1="308" x2="1044" y2="308"/>
+<text x="38" y="312.5" text-anchor="end">0.00</text>
+<line class="grid" x1="46" y1="245.5" x2="1044" y2="245.5"/>
+<text x="38" y="250" text-anchor="end">0.25</text>
+<line class="grid" x1="46" y1="183" x2="1044" y2="183"/>
+<text x="38" y="187.5" text-anchor="end">0.50</text>
+<line class="grid" x1="46" y1="120.5" x2="1044" y2="120.5"/>
+<text x="38" y="125" text-anchor="end">0.75</text>
+<line class="grid" x1="46" y1="58" x2="1044" y2="58"/>
+<text x="38" y="62.5" text-anchor="end">1.00</text>
+<line class="grid" x1="46" y1="58" x2="46" y2="308"/>
+<text x="46" y="328" text-anchor="middle">0</text>
+<line class="grid" x1="295.5" y1="58" x2="295.5" y2="308"/>
+<text x="295.5" y="328" text-anchor="middle">5k</text>
+<line class="grid" x1="545" y1="58" x2="545" y2="308"/>
+<text x="545" y="328" text-anchor="middle">10k</text>
+<line class="grid" x1="794.5" y1="58" x2="794.5" y2="308"/>
+<text x="794.5" y="328" text-anchor="middle">15k</text>
+<line class="grid" x1="1044" y1="58" x2="1044" y2="308"/>
+<text x="1044" y="328" text-anchor="middle">20k</text>
+<text class="label" x="545" y="350" text-anchor="middle">tokens per right answer</text>
+<text class="note" x="56" y="77">↖ up and left is better</text>
+<circle class="s1 dot" cx="554.2" cy="136.9" r="6"><title>none: mean score 0.68, 10,184 tokens per right answer</title></circle>
+<text class="label" x="565.2" y="141.4" text-anchor="start">none</text>
+<circle class="s2 dot" cx="716" cy="89.7" r="6"><title>raw: mean score 0.87, 13,428 tokens per right answer</title></circle>
+<text class="label" x="727" y="94.2" text-anchor="start">raw</text>
+<circle class="s3 dot" cx="688.4" cy="70.7" r="6"><title>ormaos: mean score 0.95, 12,873 tokens per right answer</title></circle>
+<text class="label" x="699.4" y="75.2" text-anchor="start">ormaos</text>
+<circle class="s4 dot" cx="871" cy="70.7" r="6"><title>ormaos-values: mean score 0.95, 16,532 tokens per right answer</title></circle>
+<text class="label" x="882" y="75.2" text-anchor="start">ormaos-values</text>
+</svg>
+</div>
+<div class="narrow-only">
+<svg viewBox="0 0 380 352" role="img" aria-labelledby="cost-n-t cost-n-d" xmlns="http://www.w3.org/2000/svg" class="fit" style="max-width:380px">
+<title id="cost-n-t">Mean score and tokens per right answer, per arm</title>
+<desc id="cost-n-d">One point per arm: across, the tokens of all its runs divided by its right answers; up, the mean score of its runs. Up and left is better: a higher score for fewer tokens per right answer. none: 0.68, 10,184; raw: 0.87, 13,428; ormaos: 0.95, 12,873; ormaos-values: 0.95, 16,532.</desc>
+<circle class="s1 dot" cx="52" cy="14" r="5"></circle>
+<text x="63" y="18.5">none</text>
+<circle class="s2 dot" cx="118.6" cy="14" r="5"></circle>
+<text x="129.6" y="18.5">raw</text>
+<circle class="s3 dot" cx="177.8" cy="14" r="5"></circle>
+<text x="188.8" y="18.5">ormaos</text>
+<circle class="s4 dot" cx="52" cy="34" r="5"></circle>
+<text x="63" y="38.5">ormaos-values</text>
+<text class="label" x="46" y="66">mean score</text>
+<line class="grid" x1="46" y1="298" x2="364" y2="298"/>
+<text x="38" y="302.5" text-anchor="end">0.00</text>
+<line class="grid" x1="46" y1="243" x2="364" y2="243"/>
+<text x="38" y="247.5" text-anchor="end">0.25</text>
+<line class="grid" x1="46" y1="188" x2="364" y2="188"/>
+<text x="38" y="192.5" text-anchor="end">0.50</text>
+<line class="grid" x1="46" y1="133" x2="364" y2="133"/>
+<text x="38" y="137.5" text-anchor="end">0.75</text>
+<line class="grid" x1="46" y1="78" x2="364" y2="78"/>
+<text x="38" y="82.5" text-anchor="end">1.00</text>
+<line class="grid" x1="46" y1="78" x2="46" y2="298"/>
+<text x="46" y="318" text-anchor="middle">0</text>
+<line class="grid" x1="125.5" y1="78" x2="125.5" y2="298"/>
+<text x="125.5" y="318" text-anchor="middle">5k</text>
+<line class="grid" x1="205" y1="78" x2="205" y2="298"/>
+<text x="205" y="318" text-anchor="middle">10k</text>
+<line class="grid" x1="284.5" y1="78" x2="284.5" y2="298"/>
+<text x="284.5" y="318" text-anchor="middle">15k</text>
+<line class="grid" x1="364" y1="78" x2="364" y2="298"/>
+<text x="364" y="318" text-anchor="middle">20k</text>
+<text class="label" x="205" y="340" text-anchor="middle">tokens per right answer</text>
+<text class="note" x="56" y="97">↖ up and left is better</text>
+<circle class="s1 dot" cx="207.9" cy="147.4" r="6"><title>none: mean score 0.68, 10,184 tokens per right answer</title></circle>
+<text class="label" x="218.9" y="151.9" text-anchor="start">none</text>
+<circle class="s2 dot" cx="259.5" cy="105.9" r="6"><title>raw: mean score 0.87, 13,428 tokens per right answer</title></circle>
+<text class="label" x="270.5" y="110.4" text-anchor="start">raw</text>
+<circle class="s3 dot" cx="250.7" cy="89.2" r="6"><title>ormaos: mean score 0.95, 12,873 tokens per right answer</title></circle>
+<text class="label" x="250.7" y="76.2" text-anchor="middle">ormaos</text>
+<circle class="s4 dot" cx="308.9" cy="89.2" r="6"><title>ormaos-values: mean score 0.95, 16,532 tokens per right answer</title></circle>
+</svg>
+</div>
+</figure>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Arm</th><th scope="col">Mean score</th><th scope="col">Right answers</th><th scope="col">Tokens per right answer</th><th scope="col">Cost per right answer</th><th scope="col">Median tokens per run</th><th scope="col">Median wall time</th></tr></thead>
+<tbody>
+<tr><td><code>none</code> (static context)</td><td>0.68</td><td>147 of 213</td><td>10,184</td><td>$0.018</td><td>45,984</td><td>26 s</td></tr>
+<tr><td><code>raw</code> (raw trace)</td><td>0.87</td><td>186 of 213</td><td>13,428</td><td>$0.023</td><td>65,839</td><td>32 s</td></tr>
+<tr><td><code>ormaos</code> (Ormaos recording)</td><td>0.95</td><td>202 of 213</td><td>12,873</td><td>$0.023</td><td>91,495</td><td>33 s</td></tr>
+<tr><td><code>ormaos-values</code> (Ormaos recording with values)</td><td>0.95</td><td>202 of 213</td><td>16,532</td><td>$0.027</td><td>108,912</td><td>36 s</td></tr>
+</tbody>
+</table>
+</div>
+<ul class="rows">
+  <li>Against static context (<code>none</code>), the arm <code>ormaos</code> used more tokens: a median of 91,495 per run against 45,984, 2.0 times as many. It reads the recording on top of the folder.</li>
+  <li>Against the raw trace (<code>raw</code>), over all runs: a median of 91,495 per run against 65,839. Task by task, by the median tokens of a run, <code>ormaos</code> used fewer in 4 of 9 tasks: <code>data-pipeline</code> (62,475 against 63,107), <code>notebook</code> (79,689 against 93,393), <code>order-sync</code> (151,550 against 159,131) and <code>freight-quote</code> (117,866 against 237,559). It used more in 5: <code>web-backend</code> (67,380 against 65,839), <code>ml-training</code> (110,711 against 47,125), <code>rl-env</code> (98,596 against 55,024), <code>ai-app</code> (83,523 against 49,251) and <code>agent-change</code> (83,694 against 56,680).</li>
+</ul>
+<figure class="chart">
+<div class="wide-only">
+<svg viewBox="0 0 1060 574" role="img" aria-labelledby="cost-tasks-t cost-tasks-d" xmlns="http://www.w3.org/2000/svg">
+<title id="cost-tasks-t">Mean score and tokens per right answer, per task</title>
+<desc id="cost-tasks-d">The same, one small plot per task, all with the same axes; across, a log scale. An arm with no right answer in a task has no point. Each cell of the table: mean score · tokens per right answer.</desc>
+<circle class="s1 dot" cx="6" cy="14" r="5"></circle>
+<text x="17" y="18.5">none</text>
+<circle class="s2 dot" cx="72.6" cy="14" r="5"></circle>
+<text x="83.6" y="18.5">raw</text>
+<circle class="s3 dot" cx="131.8" cy="14" r="5"></circle>
+<text x="142.8" y="18.5">ormaos</text>
+<circle class="s4 dot" cx="213.2" cy="14" r="5"></circle>
+<text x="224.2" y="18.5">ormaos-values</text>
+<text class="note" x="0" y="42">↖ up and left is better</text>
+<text class="label" x="0" y="72">web-backend</text>
+<line class="grid" x1="34" y1="188" x2="314.7" y2="188"/>
+<text x="27" y="192.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="136" x2="314.7" y2="136"/>
+<text x="27" y="140.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="84" x2="314.7" y2="84"/>
+<text x="27" y="88.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="84" x2="34" y2="188"/>
+<text x="34" y="206" text-anchor="middle">2k</text>
+<line class="grid" x1="99.7" y1="84" x2="99.7" y2="188"/>
+<text x="99.7" y="206" text-anchor="middle">5k</text>
+<line class="grid" x1="149.5" y1="84" x2="149.5" y2="188"/>
+<text x="149.5" y="206" text-anchor="middle">10k</text>
+<line class="grid" x1="199.2" y1="84" x2="199.2" y2="188"/>
+<text x="199.2" y="206" text-anchor="middle">20k</text>
+<line class="grid" x1="264.9" y1="84" x2="264.9" y2="188"/>
+<text x="264.9" y="206" text-anchor="middle">50k</text>
+<line class="grid" x1="314.7" y1="84" x2="314.7" y2="188"/>
+<text x="314.7" y="206" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="122.7" cy="84" r="5"><title>web-backend, none: mean score 1.00, 6,891 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="138.2" cy="84" r="5"><title>web-backend, raw: mean score 1.00, 8,551 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="141.7" cy="88.3" r="5"><title>web-backend, ormaos: mean score 0.96, 8,968 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="142.6" cy="84" r="5"><title>web-backend, ormaos-values: mean score 1.00, 9,090 tokens per right answer</title></circle>
+<text class="label" x="362.7" y="72">data-pipeline</text>
+<line class="grid" x1="396.7" y1="188" x2="677.3" y2="188"/>
+<text x="389.7" y="192.5" text-anchor="end">0</text>
+<line class="grid" x1="396.7" y1="136" x2="677.3" y2="136"/>
+<text x="389.7" y="140.5" text-anchor="end">0.5</text>
+<line class="grid" x1="396.7" y1="84" x2="677.3" y2="84"/>
+<text x="389.7" y="88.5" text-anchor="end">1</text>
+<line class="grid" x1="396.7" y1="84" x2="396.7" y2="188"/>
+<text x="396.7" y="206" text-anchor="middle">2k</text>
+<line class="grid" x1="462.4" y1="84" x2="462.4" y2="188"/>
+<text x="462.4" y="206" text-anchor="middle">5k</text>
+<line class="grid" x1="512.1" y1="84" x2="512.1" y2="188"/>
+<text x="512.1" y="206" text-anchor="middle">10k</text>
+<line class="grid" x1="561.9" y1="84" x2="561.9" y2="188"/>
+<text x="561.9" y="206" text-anchor="middle">20k</text>
+<line class="grid" x1="627.6" y1="84" x2="627.6" y2="188"/>
+<text x="627.6" y="206" text-anchor="middle">50k</text>
+<line class="grid" x1="677.3" y1="84" x2="677.3" y2="188"/>
+<text x="677.3" y="206" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="576.6" cy="162" r="5"><title>data-pipeline, none: mean score 0.25, 24,550 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="563.4" cy="149" r="5"><title>data-pipeline, raw: mean score 0.38, 20,434 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="492.3" cy="88.3" r="5"><title>data-pipeline, ormaos: mean score 0.96, 7,588 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="504.4" cy="92.7" r="5"><title>data-pipeline, ormaos-values: mean score 0.92, 8,975 tokens per right answer</title></circle>
+<text class="label" x="725.3" y="72">notebook</text>
+<line class="grid" x1="759.3" y1="188" x2="1040" y2="188"/>
+<text x="752.3" y="192.5" text-anchor="end">0</text>
+<line class="grid" x1="759.3" y1="136" x2="1040" y2="136"/>
+<text x="752.3" y="140.5" text-anchor="end">0.5</text>
+<line class="grid" x1="759.3" y1="84" x2="1040" y2="84"/>
+<text x="752.3" y="88.5" text-anchor="end">1</text>
+<line class="grid" x1="759.3" y1="84" x2="759.3" y2="188"/>
+<text x="759.3" y="206" text-anchor="middle">2k</text>
+<line class="grid" x1="825.1" y1="84" x2="825.1" y2="188"/>
+<text x="825.1" y="206" text-anchor="middle">5k</text>
+<line class="grid" x1="874.8" y1="84" x2="874.8" y2="188"/>
+<text x="874.8" y="206" text-anchor="middle">10k</text>
+<line class="grid" x1="924.5" y1="84" x2="924.5" y2="188"/>
+<text x="924.5" y="206" text-anchor="middle">20k</text>
+<line class="grid" x1="990.3" y1="84" x2="990.3" y2="188"/>
+<text x="990.3" y="206" text-anchor="middle">50k</text>
+<line class="grid" x1="1040" y1="84" x2="1040" y2="188"/>
+<text x="1040" y="206" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="895.9" cy="136" r="5"><title>notebook, none: mean score 0.50, 13,423 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="912.8" cy="123" r="5"><title>notebook, raw: mean score 0.62, 16,993 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="908.3" cy="123" r="5"><title>notebook, ormaos: mean score 0.62, 15,960 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="946.5" cy="123" r="5"><title>notebook, ormaos-values: mean score 0.62, 27,172 tokens per right answer</title></circle>
+<text class="label" x="0" y="244">ml-training</text>
+<line class="grid" x1="34" y1="360" x2="314.7" y2="360"/>
+<text x="27" y="364.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="308" x2="314.7" y2="308"/>
+<text x="27" y="312.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="256" x2="314.7" y2="256"/>
+<text x="27" y="260.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="256" x2="34" y2="360"/>
+<text x="34" y="378" text-anchor="middle">2k</text>
+<line class="grid" x1="99.7" y1="256" x2="99.7" y2="360"/>
+<text x="99.7" y="378" text-anchor="middle">5k</text>
+<line class="grid" x1="149.5" y1="256" x2="149.5" y2="360"/>
+<text x="149.5" y="378" text-anchor="middle">10k</text>
+<line class="grid" x1="199.2" y1="256" x2="199.2" y2="360"/>
+<text x="199.2" y="378" text-anchor="middle">20k</text>
+<line class="grid" x1="264.9" y1="256" x2="264.9" y2="360"/>
+<text x="264.9" y="378" text-anchor="middle">50k</text>
+<line class="grid" x1="314.7" y1="256" x2="314.7" y2="360"/>
+<text x="314.7" y="378" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="98.1" cy="256" r="5"><title>ml-training, none: mean score 1.00, 4,885 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="118.4" cy="256" r="5"><title>ml-training, raw: mean score 1.00, 6,483 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="169.4" cy="256" r="5"><title>ml-training, ormaos: mean score 1.00, 13,209 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="169.5" cy="256" r="5"><title>ml-training, ormaos-values: mean score 1.00, 13,220 tokens per right answer</title></circle>
+<text class="label" x="362.7" y="244">rl-env</text>
+<line class="grid" x1="396.7" y1="360" x2="677.3" y2="360"/>
+<text x="389.7" y="364.5" text-anchor="end">0</text>
+<line class="grid" x1="396.7" y1="308" x2="677.3" y2="308"/>
+<text x="389.7" y="312.5" text-anchor="end">0.5</text>
+<line class="grid" x1="396.7" y1="256" x2="677.3" y2="256"/>
+<text x="389.7" y="260.5" text-anchor="end">1</text>
+<line class="grid" x1="396.7" y1="256" x2="396.7" y2="360"/>
+<text x="396.7" y="378" text-anchor="middle">2k</text>
+<line class="grid" x1="462.4" y1="256" x2="462.4" y2="360"/>
+<text x="462.4" y="378" text-anchor="middle">5k</text>
+<line class="grid" x1="512.1" y1="256" x2="512.1" y2="360"/>
+<text x="512.1" y="378" text-anchor="middle">10k</text>
+<line class="grid" x1="561.9" y1="256" x2="561.9" y2="360"/>
+<text x="561.9" y="378" text-anchor="middle">20k</text>
+<line class="grid" x1="627.6" y1="256" x2="627.6" y2="360"/>
+<text x="627.6" y="378" text-anchor="middle">50k</text>
+<line class="grid" x1="677.3" y1="256" x2="677.3" y2="360"/>
+<text x="677.3" y="378" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="469.3" cy="256" r="5"><title>rl-env, none: mean score 1.00, 5,505 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="489.7" cy="256" r="5"><title>rl-env, raw: mean score 1.00, 7,314 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="529" cy="256" r="5"><title>rl-env, ormaos: mean score 1.00, 12,657 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="526.3" cy="256" r="5"><title>rl-env, ormaos-values: mean score 1.00, 12,176 tokens per right answer</title></circle>
+<text class="label" x="725.3" y="244">ai-app</text>
+<line class="grid" x1="759.3" y1="360" x2="1040" y2="360"/>
+<text x="752.3" y="364.5" text-anchor="end">0</text>
+<line class="grid" x1="759.3" y1="308" x2="1040" y2="308"/>
+<text x="752.3" y="312.5" text-anchor="end">0.5</text>
+<line class="grid" x1="759.3" y1="256" x2="1040" y2="256"/>
+<text x="752.3" y="260.5" text-anchor="end">1</text>
+<line class="grid" x1="759.3" y1="256" x2="759.3" y2="360"/>
+<text x="759.3" y="378" text-anchor="middle">2k</text>
+<line class="grid" x1="825.1" y1="256" x2="825.1" y2="360"/>
+<text x="825.1" y="378" text-anchor="middle">5k</text>
+<line class="grid" x1="874.8" y1="256" x2="874.8" y2="360"/>
+<text x="874.8" y="378" text-anchor="middle">10k</text>
+<line class="grid" x1="924.5" y1="256" x2="924.5" y2="360"/>
+<text x="924.5" y="378" text-anchor="middle">20k</text>
+<line class="grid" x1="990.3" y1="256" x2="990.3" y2="360"/>
+<text x="990.3" y="378" text-anchor="middle">50k</text>
+<line class="grid" x1="1040" y1="256" x2="1040" y2="360"/>
+<text x="1040" y="378" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="912.1" cy="330.3" r="5"><title>ai-app, none: mean score 0.29, 16,824 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="862.8" cy="270.9" r="5"><title>ai-app, raw: mean score 0.86, 8,465 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="885.7" cy="256" r="5"><title>ai-app, ormaos: mean score 1.00, 11,640 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="896.6" cy="256" r="5"><title>ai-app, ormaos-values: mean score 1.00, 13,559 tokens per right answer</title></circle>
+<text class="label" x="0" y="416">agent-change</text>
+<line class="grid" x1="34" y1="532" x2="314.7" y2="532"/>
+<text x="27" y="536.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="480" x2="314.7" y2="480"/>
+<text x="27" y="484.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="428" x2="314.7" y2="428"/>
+<text x="27" y="432.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="428" x2="34" y2="532"/>
+<text x="34" y="550" text-anchor="middle">2k</text>
+<line class="grid" x1="99.7" y1="428" x2="99.7" y2="532"/>
+<text x="99.7" y="550" text-anchor="middle">5k</text>
+<line class="grid" x1="149.5" y1="428" x2="149.5" y2="532"/>
+<text x="149.5" y="550" text-anchor="middle">10k</text>
+<line class="grid" x1="199.2" y1="428" x2="199.2" y2="532"/>
+<text x="199.2" y="550" text-anchor="middle">20k</text>
+<line class="grid" x1="264.9" y1="428" x2="264.9" y2="532"/>
+<text x="264.9" y="550" text-anchor="middle">50k</text>
+<line class="grid" x1="314.7" y1="428" x2="314.7" y2="532"/>
+<text x="314.7" y="550" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="115.7" cy="428" r="5"><title>agent-change, none: mean score 1.00, 6,248 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="129.5" cy="428" r="5"><title>agent-change, raw: mean score 1.00, 7,572 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="155.8" cy="428" r="5"><title>agent-change, ormaos: mean score 1.00, 10,916 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="197.1" cy="428" r="5"><title>agent-change, ormaos-values: mean score 1.00, 19,425 tokens per right answer</title></circle>
+<text class="label" x="362.7" y="416">order-sync</text>
+<line class="grid" x1="396.7" y1="532" x2="677.3" y2="532"/>
+<text x="389.7" y="536.5" text-anchor="end">0</text>
+<line class="grid" x1="396.7" y1="480" x2="677.3" y2="480"/>
+<text x="389.7" y="484.5" text-anchor="end">0.5</text>
+<line class="grid" x1="396.7" y1="428" x2="677.3" y2="428"/>
+<text x="389.7" y="432.5" text-anchor="end">1</text>
+<line class="grid" x1="396.7" y1="428" x2="396.7" y2="532"/>
+<text x="396.7" y="550" text-anchor="middle">2k</text>
+<line class="grid" x1="462.4" y1="428" x2="462.4" y2="532"/>
+<text x="462.4" y="550" text-anchor="middle">5k</text>
+<line class="grid" x1="512.1" y1="428" x2="512.1" y2="532"/>
+<text x="512.1" y="550" text-anchor="middle">10k</text>
+<line class="grid" x1="561.9" y1="428" x2="561.9" y2="532"/>
+<text x="561.9" y="550" text-anchor="middle">20k</text>
+<line class="grid" x1="627.6" y1="428" x2="627.6" y2="532"/>
+<text x="627.6" y="550" text-anchor="middle">50k</text>
+<line class="grid" x1="677.3" y1="428" x2="677.3" y2="532"/>
+<text x="677.3" y="550" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="663.9" cy="519" r="5"><title>order-sync, none: mean score 0.12, 82,893 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="564.2" cy="428" r="5"><title>order-sync, raw: mean score 1.00, 20,666 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="564.9" cy="428" r="5"><title>order-sync, ormaos: mean score 1.00, 20,854 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="594.7" cy="428" r="5"><title>order-sync, ormaos-values: mean score 1.00, 31,610 tokens per right answer</title></circle>
+<text class="label" x="725.3" y="416">freight-quote</text>
+<line class="grid" x1="759.3" y1="532" x2="1040" y2="532"/>
+<text x="752.3" y="536.5" text-anchor="end">0</text>
+<line class="grid" x1="759.3" y1="480" x2="1040" y2="480"/>
+<text x="752.3" y="484.5" text-anchor="end">0.5</text>
+<line class="grid" x1="759.3" y1="428" x2="1040" y2="428"/>
+<text x="752.3" y="432.5" text-anchor="end">1</text>
+<line class="grid" x1="759.3" y1="428" x2="759.3" y2="532"/>
+<text x="759.3" y="550" text-anchor="middle">2k</text>
+<line class="grid" x1="825.1" y1="428" x2="825.1" y2="532"/>
+<text x="825.1" y="550" text-anchor="middle">5k</text>
+<line class="grid" x1="874.8" y1="428" x2="874.8" y2="532"/>
+<text x="874.8" y="550" text-anchor="middle">10k</text>
+<line class="grid" x1="924.5" y1="428" x2="924.5" y2="532"/>
+<text x="924.5" y="550" text-anchor="middle">20k</text>
+<line class="grid" x1="990.3" y1="428" x2="990.3" y2="532"/>
+<text x="990.3" y="550" text-anchor="middle">50k</text>
+<line class="grid" x1="1040" y1="428" x2="1040" y2="532"/>
+<text x="1040" y="550" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="884.4" cy="428" r="5"><title>freight-quote, none: mean score 1.00, 11,430 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="950.8" cy="428" r="5"><title>freight-quote, raw: mean score 1.00, 28,848 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="902.4" cy="428" r="5"><title>freight-quote, ormaos: mean score 1.00, 14,688 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="911" cy="428" r="5"><title>freight-quote, ormaos-values: mean score 1.00, 16,551 tokens per right answer</title></circle>
+</svg>
+</div>
+<div class="narrow-only">
+<svg viewBox="0 0 380 1606" role="img" aria-labelledby="cost-tasks-n-t cost-tasks-n-d" xmlns="http://www.w3.org/2000/svg" class="fit" style="max-width:380px">
+<title id="cost-tasks-n-t">Mean score and tokens per right answer, per task</title>
+<desc id="cost-tasks-n-d">The same, one small plot per task, all with the same axes; across, a log scale. An arm with no right answer in a task has no point. Each cell of the table: mean score · tokens per right answer.</desc>
+<circle class="s1 dot" cx="6" cy="14" r="5"></circle>
+<text x="17" y="18.5">none</text>
+<circle class="s2 dot" cx="72.6" cy="14" r="5"></circle>
+<text x="83.6" y="18.5">raw</text>
+<circle class="s3 dot" cx="131.8" cy="14" r="5"></circle>
+<text x="142.8" y="18.5">ormaos</text>
+<circle class="s4 dot" cx="213.2" cy="14" r="5"></circle>
+<text x="224.2" y="18.5">ormaos-values</text>
+<text class="note" x="0" y="42">↖ up and left is better</text>
+<text class="label" x="0" y="72">web-backend</text>
+<line class="grid" x1="34" y1="188" x2="360" y2="188"/>
+<text x="27" y="192.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="136" x2="360" y2="136"/>
+<text x="27" y="140.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="84" x2="360" y2="84"/>
+<text x="27" y="88.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="84" x2="34" y2="188"/>
+<text x="34" y="206" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="84" x2="110.4" y2="188"/>
+<text x="110.4" y="206" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="84" x2="168.1" y2="188"/>
+<text x="168.1" y="206" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="84" x2="225.9" y2="188"/>
+<text x="225.9" y="206" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="84" x2="302.2" y2="188"/>
+<text x="302.2" y="206" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="84" x2="360" y2="188"/>
+<text x="360" y="206" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="137.1" cy="84" r="5"><title>web-backend, none: mean score 1.00, 6,891 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="155.1" cy="84" r="5"><title>web-backend, raw: mean score 1.00, 8,551 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="159" cy="88.3" r="5"><title>web-backend, ormaos: mean score 0.96, 8,968 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="160.2" cy="84" r="5"><title>web-backend, ormaos-values: mean score 1.00, 9,090 tokens per right answer</title></circle>
+<text class="label" x="0" y="244">data-pipeline</text>
+<line class="grid" x1="34" y1="360" x2="360" y2="360"/>
+<text x="27" y="364.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="308" x2="360" y2="308"/>
+<text x="27" y="312.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="256" x2="360" y2="256"/>
+<text x="27" y="260.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="256" x2="34" y2="360"/>
+<text x="34" y="378" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="256" x2="110.4" y2="360"/>
+<text x="110.4" y="378" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="256" x2="168.1" y2="360"/>
+<text x="168.1" y="378" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="256" x2="225.9" y2="360"/>
+<text x="225.9" y="378" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="256" x2="302.2" y2="360"/>
+<text x="302.2" y="378" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="256" x2="360" y2="360"/>
+<text x="360" y="378" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="243" cy="334" r="5"><title>data-pipeline, none: mean score 0.25, 24,550 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="227.7" cy="321" r="5"><title>data-pipeline, raw: mean score 0.38, 20,434 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="145.1" cy="260.3" r="5"><title>data-pipeline, ormaos: mean score 0.96, 7,588 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="159.1" cy="264.7" r="5"><title>data-pipeline, ormaos-values: mean score 0.92, 8,975 tokens per right answer</title></circle>
+<text class="label" x="0" y="416">notebook</text>
+<line class="grid" x1="34" y1="532" x2="360" y2="532"/>
+<text x="27" y="536.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="480" x2="360" y2="480"/>
+<text x="27" y="484.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="428" x2="360" y2="428"/>
+<text x="27" y="432.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="428" x2="34" y2="532"/>
+<text x="34" y="550" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="428" x2="110.4" y2="532"/>
+<text x="110.4" y="550" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="428" x2="168.1" y2="532"/>
+<text x="168.1" y="550" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="428" x2="225.9" y2="532"/>
+<text x="225.9" y="550" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="428" x2="302.2" y2="532"/>
+<text x="302.2" y="550" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="428" x2="360" y2="532"/>
+<text x="360" y="550" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="192.7" cy="480" r="5"><title>notebook, none: mean score 0.50, 13,423 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="212.3" cy="467" r="5"><title>notebook, raw: mean score 0.62, 16,993 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="207.1" cy="467" r="5"><title>notebook, ormaos: mean score 0.62, 15,960 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="251.4" cy="467" r="5"><title>notebook, ormaos-values: mean score 0.62, 27,172 tokens per right answer</title></circle>
+<text class="label" x="0" y="588">ml-training</text>
+<line class="grid" x1="34" y1="704" x2="360" y2="704"/>
+<text x="27" y="708.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="652" x2="360" y2="652"/>
+<text x="27" y="656.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="600" x2="360" y2="600"/>
+<text x="27" y="604.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="600" x2="34" y2="704"/>
+<text x="34" y="722" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="600" x2="110.4" y2="704"/>
+<text x="110.4" y="722" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="600" x2="168.1" y2="704"/>
+<text x="168.1" y="722" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="600" x2="225.9" y2="704"/>
+<text x="225.9" y="722" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="600" x2="302.2" y2="704"/>
+<text x="302.2" y="722" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="600" x2="360" y2="704"/>
+<text x="360" y="722" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="108.4" cy="600" r="5"><title>ml-training, none: mean score 1.00, 4,885 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="132" cy="600" r="5"><title>ml-training, raw: mean score 1.00, 6,483 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="191.3" cy="600" r="5"><title>ml-training, ormaos: mean score 1.00, 13,209 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="191.4" cy="600" r="5"><title>ml-training, ormaos-values: mean score 1.00, 13,220 tokens per right answer</title></circle>
+<text class="label" x="0" y="760">rl-env</text>
+<line class="grid" x1="34" y1="876" x2="360" y2="876"/>
+<text x="27" y="880.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="824" x2="360" y2="824"/>
+<text x="27" y="828.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="772" x2="360" y2="772"/>
+<text x="27" y="776.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="772" x2="34" y2="876"/>
+<text x="34" y="894" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="772" x2="110.4" y2="876"/>
+<text x="110.4" y="894" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="772" x2="168.1" y2="876"/>
+<text x="168.1" y="894" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="772" x2="225.9" y2="876"/>
+<text x="225.9" y="894" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="772" x2="302.2" y2="876"/>
+<text x="302.2" y="894" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="772" x2="360" y2="876"/>
+<text x="360" y="894" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="118.4" cy="772" r="5"><title>rl-env, none: mean score 1.00, 5,505 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="142.1" cy="772" r="5"><title>rl-env, raw: mean score 1.00, 7,314 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="187.8" cy="772" r="5"><title>rl-env, ormaos: mean score 1.00, 12,657 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="184.5" cy="772" r="5"><title>rl-env, ormaos-values: mean score 1.00, 12,176 tokens per right answer</title></circle>
+<text class="label" x="0" y="932">ai-app</text>
+<line class="grid" x1="34" y1="1048" x2="360" y2="1048"/>
+<text x="27" y="1052.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="996" x2="360" y2="996"/>
+<text x="27" y="1000.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="944" x2="360" y2="944"/>
+<text x="27" y="948.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="944" x2="34" y2="1048"/>
+<text x="34" y="1066" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="944" x2="110.4" y2="1048"/>
+<text x="110.4" y="1066" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="944" x2="168.1" y2="1048"/>
+<text x="168.1" y="1066" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="944" x2="225.9" y2="1048"/>
+<text x="225.9" y="1066" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="944" x2="302.2" y2="1048"/>
+<text x="302.2" y="1066" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="944" x2="360" y2="1048"/>
+<text x="360" y="1066" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="211.5" cy="1018.3" r="5"><title>ai-app, none: mean score 0.29, 16,824 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="154.2" cy="958.9" r="5"><title>ai-app, raw: mean score 0.86, 8,465 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="180.8" cy="944" r="5"><title>ai-app, ormaos: mean score 1.00, 11,640 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="193.5" cy="944" r="5"><title>ai-app, ormaos-values: mean score 1.00, 13,559 tokens per right answer</title></circle>
+<text class="label" x="0" y="1104">agent-change</text>
+<line class="grid" x1="34" y1="1220" x2="360" y2="1220"/>
+<text x="27" y="1224.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="1168" x2="360" y2="1168"/>
+<text x="27" y="1172.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="1116" x2="360" y2="1116"/>
+<text x="27" y="1120.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="1116" x2="34" y2="1220"/>
+<text x="34" y="1238" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="1116" x2="110.4" y2="1220"/>
+<text x="110.4" y="1238" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="1116" x2="168.1" y2="1220"/>
+<text x="168.1" y="1238" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="1116" x2="225.9" y2="1220"/>
+<text x="225.9" y="1238" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="1116" x2="302.2" y2="1220"/>
+<text x="302.2" y="1238" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="1116" x2="360" y2="1220"/>
+<text x="360" y="1238" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="128.9" cy="1116" r="5"><title>agent-change, none: mean score 1.00, 6,248 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="144.9" cy="1116" r="5"><title>agent-change, raw: mean score 1.00, 7,572 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="175.4" cy="1116" r="5"><title>agent-change, ormaos: mean score 1.00, 10,916 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="223.5" cy="1116" r="5"><title>agent-change, ormaos-values: mean score 1.00, 19,425 tokens per right answer</title></circle>
+<text class="label" x="0" y="1276">order-sync</text>
+<line class="grid" x1="34" y1="1392" x2="360" y2="1392"/>
+<text x="27" y="1396.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="1340" x2="360" y2="1340"/>
+<text x="27" y="1344.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="1288" x2="360" y2="1288"/>
+<text x="27" y="1292.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="1288" x2="34" y2="1392"/>
+<text x="34" y="1410" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="1288" x2="110.4" y2="1392"/>
+<text x="110.4" y="1410" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="1288" x2="168.1" y2="1392"/>
+<text x="168.1" y="1410" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="1288" x2="225.9" y2="1392"/>
+<text x="225.9" y="1410" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="1288" x2="302.2" y2="1392"/>
+<text x="302.2" y="1410" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="1288" x2="360" y2="1392"/>
+<text x="360" y="1410" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="344.4" cy="1379" r="5"><title>order-sync, none: mean score 0.12, 82,893 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="228.6" cy="1288" r="5"><title>order-sync, raw: mean score 1.00, 20,666 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="229.4" cy="1288" r="5"><title>order-sync, ormaos: mean score 1.00, 20,854 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="264" cy="1288" r="5"><title>order-sync, ormaos-values: mean score 1.00, 31,610 tokens per right answer</title></circle>
+<text class="label" x="0" y="1448">freight-quote</text>
+<line class="grid" x1="34" y1="1564" x2="360" y2="1564"/>
+<text x="27" y="1568.5" text-anchor="end">0</text>
+<line class="grid" x1="34" y1="1512" x2="360" y2="1512"/>
+<text x="27" y="1516.5" text-anchor="end">0.5</text>
+<line class="grid" x1="34" y1="1460" x2="360" y2="1460"/>
+<text x="27" y="1464.5" text-anchor="end">1</text>
+<line class="grid" x1="34" y1="1460" x2="34" y2="1564"/>
+<text x="34" y="1582" text-anchor="middle">2k</text>
+<line class="grid" x1="110.4" y1="1460" x2="110.4" y2="1564"/>
+<text x="110.4" y="1582" text-anchor="middle">5k</text>
+<line class="grid" x1="168.1" y1="1460" x2="168.1" y2="1564"/>
+<text x="168.1" y="1582" text-anchor="middle">10k</text>
+<line class="grid" x1="225.9" y1="1460" x2="225.9" y2="1564"/>
+<text x="225.9" y="1582" text-anchor="middle">20k</text>
+<line class="grid" x1="302.2" y1="1460" x2="302.2" y2="1564"/>
+<text x="302.2" y="1582" text-anchor="middle">50k</text>
+<line class="grid" x1="360" y1="1460" x2="360" y2="1564"/>
+<text x="360" y="1582" text-anchor="middle">100k</text>
+<circle class="s1 dot" cx="179.3" cy="1460" r="5"><title>freight-quote, none: mean score 1.00, 11,430 tokens per right answer</title></circle>
+<circle class="s2 dot" cx="256.4" cy="1460" r="5"><title>freight-quote, raw: mean score 1.00, 28,848 tokens per right answer</title></circle>
+<circle class="s3 dot" cx="200.2" cy="1460" r="5"><title>freight-quote, ormaos: mean score 1.00, 14,688 tokens per right answer</title></circle>
+<circle class="s4 dot" cx="210.1" cy="1460" r="5"><title>freight-quote, ormaos-values: mean score 1.00, 16,551 tokens per right answer</title></circle>
+</svg>
+</div>
+</figure>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Task</th><th scope="col"><code>none</code></th><th scope="col"><code>raw</code></th><th scope="col"><code>ormaos</code></th><th scope="col"><code>ormaos-values</code></th></tr></thead>
+<tbody>
+<tr><td>web-backend</td><td>1.00 · 6,891</td><td>1.00 · 8,551</td><td>0.96 · 8,968</td><td>1.00 · 9,090</td></tr>
+<tr><td>data-pipeline</td><td>0.25 · 24,550</td><td>0.38 · 20,434</td><td>0.96 · 7,588</td><td>0.92 · 8,975</td></tr>
+<tr><td>notebook</td><td>0.50 · 13,423</td><td>0.62 · 16,993</td><td>0.62 · 15,960</td><td>0.62 · 27,172</td></tr>
+<tr><td>ml-training</td><td>1.00 · 4,885</td><td>1.00 · 6,483</td><td>1.00 · 13,209</td><td>1.00 · 13,220</td></tr>
+<tr><td>rl-env</td><td>1.00 · 5,505</td><td>1.00 · 7,314</td><td>1.00 · 12,657</td><td>1.00 · 12,176</td></tr>
+<tr><td>ai-app</td><td>0.29 · 16,824</td><td>0.86 · 8,465</td><td>1.00 · 11,640</td><td>1.00 · 13,559</td></tr>
+<tr><td>agent-change</td><td>1.00 · 6,248</td><td>1.00 · 7,572</td><td>1.00 · 10,916</td><td>1.00 · 19,425</td></tr>
+<tr><td>order-sync</td><td>0.12 · 82,893</td><td>1.00 · 20,666</td><td>1.00 · 20,854</td><td>1.00 · 31,610</td></tr>
+<tr><td>freight-quote</td><td>1.00 · 11,430</td><td>1.00 · 28,848</td><td>1.00 · 14,688</td><td>1.00 · 16,551</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="band" id="answers" aria-labelledby="answers-title">
+<h2 id="answers-title">Smarter, faster, cheaper?</h2>
+<p>Three short answers about the arm <code>ormaos</code>, each a word that is computed: <b>yes</b> when it is ahead in every comparison, <b>no</b> when in none, <b>sometimes</b> otherwise. For the first, a comparison is the right answers of an agent with static context and with an Ormaos recording, over all its runs. For the other two, a comparison is one task of one agent, by the median of its runs, against static context and against the raw trace.</p>
+<h3>More right answers? Yes.</h3>
+<ul class="rows">
+  <li>Of 213 answers: 147 right with static context, 186 with a raw trace, 202 with an Ormaos recording. Not right with the recording: 10 null, 1 wrong (<a href="#not-helped">each of them</a>).</li>
+</ul>
+<h3>Faster? Sometimes.</h3>
+<ul class="rows">
+  <li>By the median wall time of a run, task by task, <code>ormaos</code> was below <code>none</code> in 1 of 9 tasks and below <code>raw</code> in 5 of 9 (<code>web-backend</code>, <code>data-pipeline</code>, <code>notebook</code>, <code>ml-training</code> and <code>freight-quote</code>). The widest gap to <code>raw</code>: <code>freight-quote</code>, 41 s against 79 s, 51% of it. Over all runs, the medians: <code>none</code> 26 s, <code>raw</code> 32 s, <code>ormaos</code> 33 s.</li>
+</ul>
+<h3>Cheaper? No against static context; sometimes against the raw trace.</h3>
+<ul class="rows">
+  <li>By the median tokens of a run, task by task, <code>ormaos</code> was below <code>none</code> in 0 of 9 tasks and below <code>raw</code> in 4 of 9 (<code>data-pipeline</code>, <code>notebook</code>, <code>order-sync</code> and <code>freight-quote</code>). The widest gap to <code>raw</code>: <code>freight-quote</code>, 117,866 against 237,559, 50% of it. Over all runs, the medians: <code>none</code> 45,984, <code>raw</code> 65,839, <code>ormaos</code> 91,495. Per right answer: <code>none</code> 10,184 tokens and $0.018, <code>raw</code> 13,428 tokens and $0.023, <code>ormaos</code> 12,873 tokens and $0.023.</li>
+</ul>
+<p>Wall time is from the start of the agent to its end. <a href="#cost">What changes, and what it costs</a> has the numbers per arm and per task.</p>
+</section>
+
+<section class="band" id="groups" aria-labelledby="groups-title">
+<h2 id="groups-title">Two kinds of task</h2>
+<p>The rule, computed for each agent: a task whose mean score with static context (<code>none</code>) is at least 0.9 is <b>answerable from the code</b>; every other task <b>needs runtime context</b>. The mean score of an arm in a group is over all its runs of the tasks of that group.</p>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Group</th><th scope="col">Tasks</th><th scope="col"><code>none</code></th><th scope="col"><code>raw</code></th><th scope="col"><code>ormaos</code></th><th scope="col"><code>ormaos-values</code></th></tr></thead>
+<tbody>
+<tr><td>answerable from the code</td><td>5</td><td>1.00</td><td>1.00</td><td>0.99</td><td>1.00</td></tr>
+<tr><td>needs runtime context</td><td>4</td><td>0.29</td><td>0.71</td><td>0.90</td><td>0.89</td></tr>
+</tbody>
+</table>
+</div>
+<ul class="rows">
+  <li>Answerable from the code: <code>web-backend</code>, <code>ml-training</code>, <code>rl-env</code>, <code>agent-change</code> and <code>freight-quote</code>.</li>
+  <li>Needs runtime context: <code>data-pipeline</code>, <code>notebook</code>, <code>ai-app</code> and <code>order-sync</code>.</li>
+</ul>
+<p>The groups come from the scores, so another agent can sort a task into the other group.</p>
 </section>
 
 <section class="band" id="situations" aria-labelledby="situations-title">
@@ -271,6 +915,91 @@
 </div>
 </section>
 
+<section class="band" id="not-helped" aria-labelledby="not-helped-title">
+<h2 id="not-helped-title">Where Ormaos did not help</h2>
+<p>Every null and every wrong answer of the arms <code>ormaos</code> and <code>ormaos-values</code>: 22 answers. They are grouped by task, arm and questions: the runs of a group left the same questions without a right answer. The reason is the agent&#x27;s own: the paragraphs of its last message that name those questions, quoted as they are. These pages add no reason of their own.</p>
+<h3>web-backend, <code>ormaos</code>: wrong for q5, in 1 of 3 runs</h3>
+<ul class="rows">
+  <li>q5. Which order in the response had the largest &quot;total_cents&quot;, and what was that value? The oracle: <code>[8, 3660]</code>. Answered: <code>&quot;17, 2880&quot;</code>.</li>
+</ul>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The agent&#x27;s words, run 1, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/web-backend-ormaos-1.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>The totals in q4 and q5 are my own calculation, not the response itself. I worked them out from the stored prices and quantities the same way the route does. With a 0% discount the route&#x27;s rounding changes nothing, so these should be exactly the numbers it returned.</code></pre>
+</figure>
+<h3>data-pipeline, <code>ormaos</code>: null for q6, in 1 of 3 runs</h3>
+<ul class="rows">
+  <li>q6. How many order rows that reached join_customers were lost in the inner merge because their customer_id had no match in customers.csv? The oracle: <code>17</code>.</li>
+</ul>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The agent&#x27;s words, run 1, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/data-pipeline-ormaos-1.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**q6:** The row count fell from 195 to 178, a difference of 17. That equals the number of unmatched orders only if each `customer_id` appears once in `customers.csv`. If some IDs appeared twice, the merge would have copied some rows and more than 17 orders would have been lost. Ormaos records only row counts and null counts, not values, and `customers.csv` is gone, so I can&#x27;t check this. That&#x27;s why the answer is null rather than 17.</code></pre>
+</figure>
+<h3>data-pipeline, <code>ormaos-values</code>: null for q6, in 2 of 3 runs</h3>
+<ul class="rows">
+  <li>q6. How many order rows that reached join_customers were lost in the inner merge because their customer_id had no match in customers.csv? The oracle: <code>17</code>.</li>
+</ul>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The agent&#x27;s words, run 1, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/data-pipeline-ormaos-values-1.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>I left q6 as null. The merge went from 195 rows to 178, so at least 17 orders were lost, but the exact number can&#x27;t be determined. The recording shows that `customers.csv` had 40 rows and no null `customer_id`s, but not whether any ID appeared twice. A duplicated customer would have doubled that customer&#x27;s orders in the merge, so more orders could have been lost than the row counts show. The README says the file has one row per customer, but nothing in the recording confirms it. If you accept that, the answer is 17.</code></pre>
+</figure>
+<details class="text">
+<summary>The same from 1 other run: run 3</summary>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">Run 3, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/data-pipeline-ormaos-values-3.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**q6:** 195 orders went into the merge and 178 rows came out, so it looks like 17 were lost. That only holds if every `customer_id` appears once in `customers.csv`. If an ID appears more than once, the inner merge repeats the matching orders. More orders would then have been dropped, with the extra copies hiding some of the loss. The recording saves only the shape of each table (40 customer rows), not the values, so it can&#x27;t show whether the IDs are unique. If you&#x27;re willing to assume they are, the answer would be 17.</code></pre>
+</figure>
+</details>
+<h3>notebook, <code>ormaos</code>: null for q5, q7, q8, in 3 of 3 runs</h3>
+<ul class="rows">
+  <li>q5. How many rows had an original price of at most 1000 in sales.csv but were still removed by drop_key_accounts in this execution, because their price had been increased by the tax before the filter ran? The oracle: <code>12</code>.</li>
+  <li>q7. What was the highest price among the rows that remained in rows at the end of the execution (the tax-inclusive price used in the final total)? The oracle: <code>936.0</code>.</li>
+  <li>q8. What was the sum of the quantity field over all rows that remained in rows at the end of the execution? The oracle: <code>42</code>.</li>
+</ul>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The agent&#x27;s words, run 1, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-1.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**Why q5, q7 and q8 are null:**
+- **q5:** I&#x27;d need to know how many of the 18 dropped rows had a price under 1000 before tax. That depends on the prices, which weren&#x27;t recorded.
+- **q7 and q8:** the highest price and the total quantity of the remaining rows are also values the recording didn&#x27;t keep.</code></pre>
+</figure>
+<details class="text">
+<summary>The same from 2 other runs: run 2 and run 3</summary>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">Run 2, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-2.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>I wrote `answers.json`. I could answer five of the eight questions from the recording and the saved notebook; the other three are null because the recording doesn&#x27;t hold the data values they need.
+
+- **Why three are null:** the recording was made without the option that saves values. It keeps only the shape of the data (such as &quot;list of 22 dicts&quot;), never prices or quantities, and `sales.csv` isn&#x27;t in the folder.
+- **q6 is a JSON string:** I stored it as `&quot;15602.40&quot;` so it keeps exactly two decimals. As a JSON number it would become `15602.4`.</code></pre>
+</figure>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">Run 3, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-3.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**Why q5, q7 and q8 are null:** By default the recording keeps only the shapes of the data (such as &quot;a list of 22 dicts&quot;), not the prices or quantities themselves. The run wasn&#x27;t recorded with the option that saves values, and `sales.csv` is gone. So I can&#x27;t tell how many rows were dropped only because tax pushed them over 1000, what the highest remaining price was, or what the quantities added up to.</code></pre>
+</figure>
+</details>
+<h3>notebook, <code>ormaos-values</code>: null for q5, q7, q8, in 3 of 3 runs</h3>
+<ul class="rows">
+  <li>q5. How many rows had an original price of at most 1000 in sales.csv but were still removed by drop_key_accounts in this execution, because their price had been increased by the tax before the filter ran? The oracle: <code>12</code>.</li>
+  <li>q7. What was the highest price among the rows that remained in rows at the end of the execution (the tax-inclusive price used in the final total)? The oracle: <code>936.0</code>.</li>
+  <li>q8. What was the sum of the quantity field over all rows that remained in rows at the end of the execution? The oracle: <code>42</code>.</li>
+</ul>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The agent&#x27;s words, run 1, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-values-1.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**Why three are `null`:** the recording only kept the first 10 items of each list. q5, q7 and q8 depend on all 40 original rows or all 22 rows that were kept, and `sales.csv` is gone, so they can&#x27;t be worked out exactly.</code></pre>
+</figure>
+<details class="text">
+<summary>The same from 2 other runs: run 2 and run 3</summary>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">Run 2, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-values-2.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**Why three are null:** the recording keeps only the first 10 rows of each list; the rest are cut off. q5, q7 and q8 each need all 40 or all 22 rows, and `sales.csv` is no longer here. The visible rows include one case for q5 (a desk at 860, which became 1032 with tax and was dropped), but the full count can&#x27;t be worked out from them.</code></pre>
+</figure>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">Run 3, from <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/events/notebook-ormaos-values-3.jsonl">its last message</a></span></figcaption>
+<pre tabindex="0"><code>**Why q5, q7 and q8 are null:** the recording kept only the first 10 items of each list, and the stored files are cut off the same way. Answering these needs every row: the full 40 pre-tax prices for q5, and all 22 remaining rows for q7 and q8. Without `sales.csv` there is nowhere else to get them.
+
+For q5, the visible rows show at least one case: a desk at 860.00 rose to 1032.00 and was dropped. The full count can&#x27;t be known.</code></pre>
+</figure>
+</details>
+</section>
+
 <section class="band" id="answered" aria-labelledby="answered-title">
 <h2 id="answered-title">What Ormaos data answered</h2>
 <p>Read from the streams: in each run of an Ormaos arm, the <code>ormaos</code> verbs in its commands up to its last write of <code>answers.json</code>. A question counts for a verb when a run that ran the verb answered it (not null); a run that ran several verbs counts under each of them. One table per results folder of knows2; each situation&#x27;s page has it per question.</p>
@@ -309,6 +1038,149 @@
 </tbody>
 </table>
 </div>
+</section>
+
+<section class="band" id="cheat" aria-labelledby="cheat-title">
+<h2 id="cheat-title">Could the agent cheat?</h2>
+<p>What could have given an agent an answer without reading the execution, the control for each, and what the results files show. Where a control is missing, it says so.</p>
+<h3>The internet: the answers or the programs, looked up</h3>
+<ul class="rows">
+  <li><b>Control.</b> Each run is in a container on a network without a route out. A proxy answers for the model&#x27;s host and refuses every other; a canary checks it before the first run; the proxy lists what it refused.</li>
+  <li><b>What the files show.</b> claude-code / claude-opus-5-5: 10 of 10 lines of the <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/canary.txt">canary</a> say PASS; the proxy refused 3 requests, 3 of them the canary&#x27;s own (<a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641/proxy.jsonl"><code>proxy.jsonl</code></a>).</li>
+</ul>
+<h3>Git history: an earlier commit of the task folder that holds the answer</h3>
+<ul class="rows">
+  <li><b>Control.</b> A task folder is a copy of the program&#x27;s files, not a clone of this repository. The check: which folders are repositories, what their history holds, and every <code>git</code> command in the events.</li>
+  <li><b>What the files show.</b> Of the 9 task folders, 1 is a git repository: <code>agent-change</code>, and its task says so (&quot;This folder is a git repository with two commits.&quot;). <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/knows/tasks.py">The builder</a> makes it: the code before and after the change, one commit each; its <code>.gitignore</code> keeps <code>.ormaos/</code>, <code>__pycache__/</code>, <code>invoices.csv</code> and <code>refunds.csv</code> out of the commits, so the history holds the code and no file that an execution wrote. The input files are still in the folder, so with the history the program can be run again at each commit, in every arm. The builder makes no repository in the other 8 folders. claude-code / claude-opus-5-5: the agent ran <code>git</code> in 12 of 12 runs of <code>agent-change</code> (<code>git show</code> 17, <code>git log</code> 8, <code>git status</code> 6, <code>git diff</code> 3) and in no run of another task; mean score of <code>agent-change</code>: <code>none</code> 1.00, <code>raw</code> 1.00, <code>ormaos</code> 1.00, <code>ormaos-values</code> 1.00.</li>
+</ul>
+<h3>Training data: the programs, the questions or the answers read during training</h3>
+<ul class="rows">
+  <li><b>Control.</b> The programs were written for these benchmarks and are in no other collection. Nothing controls what a model has read.</li>
+  <li><b>What the files show.</b> The questions, the rules and the oracle were committed to this public repository on 2026-11-27. A model trained on text from after that day can have read them, so every run made after it carries that risk: claude-code / claude-opus-5-5, started 2026-11-28.</li>
+</ul>
+<h3>The questions: written to fit what Ormaos records, or graded from the recording</h3>
+<ul class="rows">
+  <li><b>Control.</b> A model wrote them from the code and the printed output, told nothing of Ormaos and not that the execution was recorded. The answers come from an oracle: one more execution under <code>sys.settrace</code>, never the recording or the trace. The rules were written before any agent ran.</li>
+  <li><b>What the files show.</b> Writer: <code>claude-opus-5-5</code>, once per task (<a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/knows2/writer"><code>writer/</code></a>: folder, prompt, transcript). The writer and the agent are the same model for <code>claude-opus-5-5</code>. The oracle: <a href="https://github.com/ormaos/ormaos-examples/blob/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/knows2/oracle.py"><code>oracle.py</code></a>.</li>
+</ul>
+<h3>Results chosen after the fact: a rule or a claim fitted to what came out</h3>
+<ul class="rows">
+  <li><b>Control.</b> What was expected is written and committed before each run; the harness does not start without it and keeps its sha256, and the build of these pages stops if the file changed. Every slot is run once and every run counts.</li>
+  <li><b>What the files show.</b> claude-code / claude-opus-5-5: <a href="https://github.com/ormaos/ormaos-examples/blob/244fb20256c405e24ac299f0386e5c3ff494301a/agent-bench/harness/expectations/knows2-opus.md"><code>agent-bench/harness/expectations/knows2-opus.md</code></a> was committed in <a href="https://github.com/ormaos/ormaos-examples/commit/244fb20256c405e24ac299f0386e5c3ff494301a"><code>244fb20</code></a> at 2026-11-28T12:26:32-03:00; the run started at 2026-11-28T12:26:46, by the clock of the same machine. <a href="/benchmarks/knows2/#expected">Each line, and whether it held</a>.</li>
+</ul>
+</section>
+
+<section class="band" id="method" aria-labelledby="method-title">
+<h2 id="method-title">Method</h2>
+<figure class="chart flow">
+<div class="wide-only">
+<svg viewBox="0 0 1060 195" role="img" aria-labelledby="method-flow-t method-flow-d" xmlns="http://www.w3.org/2000/svg">
+<title id="method-flow-t">The method of knows2, step by step</title>
+<desc id="method-flow-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python</text>
+<text x="12" y="60">programs, one</text>
+<text x="12" y="77">per kind of work</text>
+<path class="arrow" d="M134.9 97.5 H149.9 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="155.4" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="166.9" y="25">One execution,</text>
+<text class="title" x="166.9" y="43">recorded</text>
+<text x="166.9" y="61">played once per</text>
+<text x="166.9" y="78">arm; in 3 of 9</text>
+<text x="166.9" y="95">programs, input</text>
+<text x="166.9" y="112">files are then</text>
+<text x="166.9" y="129">taken out of the</text>
+<text x="166.9" y="146">folder</text>
+<path class="arrow" d="M289.7 97.5 H304.7 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="310.2" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="321.7" y="25">Questions</text>
+<text class="title" x="321.7" y="43">written blind</text>
+<text x="321.7" y="61">by a model that</text>
+<text x="321.7" y="78">saw the code and</text>
+<text x="321.7" y="95">the printed</text>
+<text x="321.7" y="112">output, told</text>
+<text x="321.7" y="129">nothing of</text>
+<text x="321.7" y="146">Ormaos</text>
+<path class="arrow" d="M444.6 97.5 H459.6 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="465.1" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="476.6" y="25">Oracle</text>
+<text x="476.6" y="43">one more</text>
+<text x="476.6" y="60">execution under</text>
+<text x="476.6" y="77">sys.settrace</text>
+<text x="476.6" y="94">gives the answer</text>
+<text x="476.6" y="111">to each question</text>
+<path class="arrow" d="M599.4 97.5 H614.4 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="619.9" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="631.4" y="25">4 arms</text>
+<text x="631.4" y="43">none, raw,</text>
+<text x="631.4" y="60">ormaos, ormaos-</text>
+<text x="631.4" y="77">values:</text>
+<text x="631.4" y="94">identical</text>
+<text x="631.4" y="111">containers,</text>
+<text x="631.4" y="128">network limited</text>
+<text x="631.4" y="145">to the model</text>
+<text x="631.4" y="162">host, 3 runs</text>
+<text x="631.4" y="179">each</text>
+<path class="arrow" d="M754.3 97.5 H769.3 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="774.8" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="786.3" y="25">Grading</text>
+<text x="786.3" y="43">by rules written</text>
+<text x="786.3" y="60">before any run:</text>
+<text x="786.3" y="77">each answer</text>
+<text x="786.3" y="94">right, null or</text>
+<text x="786.3" y="111">wrong</text>
+<path class="arrow" d="M909.1 97.5 H924.1 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="929.6" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="941.1" y="25">Analysis</text>
+<text x="941.1" y="43">a script reads</text>
+<text x="941.1" y="60">the results</text>
+<text x="941.1" y="77">files and writes</text>
+<text x="941.1" y="94">these pages</text>
+</svg>
+</div>
+<div class="narrow-only">
+<svg viewBox="0 0 380 664" role="img" aria-labelledby="method-flow-n-t method-flow-n-d" xmlns="http://www.w3.org/2000/svg" class="fit" style="max-width:380px">
+<title id="method-flow-n-t">The method of knows2, step by step</title>
+<desc id="method-flow-n-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="379" height="57" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python programs, one per kind of work</text>
+<path class="arrow" d="M190 61 V77 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="82" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="106">One execution, recorded</text>
+<text x="12" y="124">played once per arm; in 3 of 9 programs, input files</text>
+<text x="12" y="141">are then taken out of the folder</text>
+<path class="arrow" d="M190 159 V175 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="180" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="204">Questions written blind</text>
+<text x="12" y="222">by a model that saw the code and the printed output,</text>
+<text x="12" y="239">told nothing of Ormaos</text>
+<path class="arrow" d="M190 257 V273 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="278" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="302">Oracle</text>
+<text x="12" y="320">one more execution under sys.settrace gives the</text>
+<text x="12" y="337">answer to each question</text>
+<path class="arrow" d="M190 355 V371 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="376" width="379" height="91" rx="4"/>
+<text class="title" x="12" y="400">4 arms</text>
+<text x="12" y="418">none, raw, ormaos, ormaos-values: identical</text>
+<text x="12" y="435">containers, network limited to the model host, 3</text>
+<text x="12" y="452">runs each</text>
+<path class="arrow" d="M190 470 V486 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="491" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="515">Grading</text>
+<text x="12" y="533">by rules written before any run: each answer right,</text>
+<text x="12" y="550">null or wrong</text>
+<path class="arrow" d="M190 568 V584 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="589" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="613">Analysis</text>
+<text x="12" y="631">a script reads the results files and writes these</text>
+<text x="12" y="648">pages</text>
+</svg>
+</div>
+</figure>
+<p>Each step, with the prompts, the rules and what was dropped: <a href="/benchmarks/knows2/#method">the method of knows2</a>.</p>
 </section>
 
 <section class="band" id="benchmarks" aria-labelledby="benchmarks-title">
@@ -537,6 +1409,17 @@
 </ul>
 </section>
 
+<section class="band" id="not-controlled" aria-labelledby="not-controlled-title">
+<h2 id="not-controlled-title">Not controlled</h2>
+<p>What the report of the run of 2026-11-28 lists as not controlled:</p>
+<ul class="rows">
+  <li>The model&#x27;s own randomness: the same request does not give the same run twice.</li>
+  <li>Tokens and cost are each vendor&#x27;s own count.</li>
+  <li>The agent can read its own credential in its home folder.</li>
+  <li>The system prompt and the tool descriptions are each command line&#x27;s own.</li>
+</ul>
+</section>
+
 <section class="band" id="not-measured" aria-labelledby="not-measured-title">
 <h2 id="not-measured-title">Not measured yet</h2>
 <ul class="rows">
@@ -552,10 +1435,10 @@
 <ul class="rows">
   <li>The programs and their executions were written for these benchmarks by the people who make Ormaos; they are not a sample of real programs.</li>
   <li>One prompt per arm, one tracer with its default settings, and few runs: 27 per arm in knows2, 24 in fix. Several 95% intervals overlap; each page says which.</li>
-  <li>In knows2 the question writer and the agents are the same model, and in 4 of 9 tasks every arm scored 1.00.</li>
+  <li>In knows2 the question writer and the agent are the same model for <code>claude-opus-5-5</code>, and in 4 of 9 tasks every arm scored 1.00 in the run of 2026-11-28.</li>
   <li>The overhead was timed on 2 workloads on one machine; another program has another cost.</li>
   <li>Whether what happened is what should have happened: the benchmarks ask what happened, and the reader decides.</li>
-  <li>The knows2 questions and the oracle&#x27;s answers are public since 2026-11-28, the day they were committed: in the run of 2026-11-28 the agent could reach the model&#x27;s host and no other.</li>
+  <li>The knows2 questions and the oracle&#x27;s answers are public since 2026-11-27, the day they were committed: in the run of 2026-11-28 the agent could reach the model&#x27;s host and no other.</li>
 </ul>
 </section>
 

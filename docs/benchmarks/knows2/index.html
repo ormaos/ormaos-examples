@@ -104,6 +104,7 @@
 <h1 id="top-title">knows2: what an agent knows about an execution</h1>
 <p class="lead">N = 108 runs: 9 tasks x 4 arms x 3 runs, model <code>claude-opus-5-5</code>, 2026-11-28. An agent gets the folder an execution left and questions about what happened in it, written by a model that was not told what Ormaos records; its answers are graded against an oracle that reads neither the trace nor the recording.</p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
+<p><b>Static context</b> is the folder: the code and what the execution left. <b>Runtime context</b> is a record of the execution itself: a raw trace or an Ormaos recording. The arms keep their names: <code>none</code> has static context only, <code>raw</code> adds a raw trace, <code>ormaos</code> adds an Ormaos recording and <code>ormaos-values</code> a recording with values.</p>
 <p class="caption">The run of 2026-11-28, in the environment &quot;controlled: container, network limited to the model host&quot;. <a href="#runs">Every run of knows2</a>.</p>
 <dl class="facts bench">
   <div><dt><code>none</code>, mean score, 95% interval 0.54 to 0.82</dt><dd>0.68</dd></div>
@@ -136,6 +137,114 @@
 
 <section class="band" id="method" aria-labelledby="method-title">
 <h2 id="method-title">Method</h2>
+<figure class="chart flow">
+<div class="wide-only">
+<svg viewBox="0 0 1060 195" role="img" aria-labelledby="method-flow-t method-flow-d" xmlns="http://www.w3.org/2000/svg">
+<title id="method-flow-t">The method of knows2, step by step</title>
+<desc id="method-flow-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python</text>
+<text x="12" y="60">programs, one</text>
+<text x="12" y="77">per kind of work</text>
+<path class="arrow" d="M134.9 97.5 H149.9 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="155.4" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="166.9" y="25">One execution,</text>
+<text class="title" x="166.9" y="43">recorded</text>
+<text x="166.9" y="61">played once per</text>
+<text x="166.9" y="78">arm; in 3 of 9</text>
+<text x="166.9" y="95">programs, input</text>
+<text x="166.9" y="112">files are then</text>
+<text x="166.9" y="129">taken out of the</text>
+<text x="166.9" y="146">folder</text>
+<path class="arrow" d="M289.7 97.5 H304.7 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="310.2" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="321.7" y="25">Questions</text>
+<text class="title" x="321.7" y="43">written blind</text>
+<text x="321.7" y="61">by a model that</text>
+<text x="321.7" y="78">saw the code and</text>
+<text x="321.7" y="95">the printed</text>
+<text x="321.7" y="112">output, told</text>
+<text x="321.7" y="129">nothing of</text>
+<text x="321.7" y="146">Ormaos</text>
+<path class="arrow" d="M444.6 97.5 H459.6 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="465.1" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="476.6" y="25">Oracle</text>
+<text x="476.6" y="43">one more</text>
+<text x="476.6" y="60">execution under</text>
+<text x="476.6" y="77">sys.settrace</text>
+<text x="476.6" y="94">gives the answer</text>
+<text x="476.6" y="111">to each question</text>
+<path class="arrow" d="M599.4 97.5 H614.4 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="619.9" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="631.4" y="25">4 arms</text>
+<text x="631.4" y="43">none, raw,</text>
+<text x="631.4" y="60">ormaos, ormaos-</text>
+<text x="631.4" y="77">values:</text>
+<text x="631.4" y="94">identical</text>
+<text x="631.4" y="111">containers,</text>
+<text x="631.4" y="128">network limited</text>
+<text x="631.4" y="145">to the model</text>
+<text x="631.4" y="162">host, 3 runs</text>
+<text x="631.4" y="179">each</text>
+<path class="arrow" d="M754.3 97.5 H769.3 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="774.8" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="786.3" y="25">Grading</text>
+<text x="786.3" y="43">by rules written</text>
+<text x="786.3" y="60">before any run:</text>
+<text x="786.3" y="77">each answer</text>
+<text x="786.3" y="94">right, null or</text>
+<text x="786.3" y="111">wrong</text>
+<path class="arrow" d="M909.1 97.5 H924.1 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="929.6" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="941.1" y="25">Analysis</text>
+<text x="941.1" y="43">a script reads</text>
+<text x="941.1" y="60">the results</text>
+<text x="941.1" y="77">files and writes</text>
+<text x="941.1" y="94">these pages</text>
+</svg>
+</div>
+<div class="narrow-only">
+<svg viewBox="0 0 380 664" role="img" aria-labelledby="method-flow-n-t method-flow-n-d" xmlns="http://www.w3.org/2000/svg" class="fit" style="max-width:380px">
+<title id="method-flow-n-t">The method of knows2, step by step</title>
+<desc id="method-flow-n-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="379" height="57" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python programs, one per kind of work</text>
+<path class="arrow" d="M190 61 V77 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="82" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="106">One execution, recorded</text>
+<text x="12" y="124">played once per arm; in 3 of 9 programs, input files</text>
+<text x="12" y="141">are then taken out of the folder</text>
+<path class="arrow" d="M190 159 V175 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="180" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="204">Questions written blind</text>
+<text x="12" y="222">by a model that saw the code and the printed output,</text>
+<text x="12" y="239">told nothing of Ormaos</text>
+<path class="arrow" d="M190 257 V273 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="278" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="302">Oracle</text>
+<text x="12" y="320">one more execution under sys.settrace gives the</text>
+<text x="12" y="337">answer to each question</text>
+<path class="arrow" d="M190 355 V371 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="376" width="379" height="91" rx="4"/>
+<text class="title" x="12" y="400">4 arms</text>
+<text x="12" y="418">none, raw, ormaos, ormaos-values: identical</text>
+<text x="12" y="435">containers, network limited to the model host, 3</text>
+<text x="12" y="452">runs each</text>
+<path class="arrow" d="M190 470 V486 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="491" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="515">Grading</text>
+<text x="12" y="533">by rules written before any run: each answer right,</text>
+<text x="12" y="550">null or wrong</text>
+<path class="arrow" d="M190 568 V584 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="589" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="613">Analysis</text>
+<text x="12" y="631">a script reads the results files and writes these</text>
+<text x="12" y="648">pages</text>
+</svg>
+</div>
+</figure>
 <h3>The questions: a writer that was not told about Ormaos</h3>
 <p>For each task, <code>claude-opus-5-5</code> wrote the questions once, in bubblewrap, in a folder that held only the source files of the program, its README, and what the execution printed (<code>stdout.txt</code>, <code>stderr.txt</code>). No input file, no file the execution wrote, no <code>.venv</code>, no <code>.ormaos</code>, no trace; nothing in the folder or in the prompt names Ormaos or says that the execution was recorded or traced. Where a README or the notebook spoke of Ormaos, those words were taken out for the writer. No question was edited, reworded or replaced. The prompt, after its first two sentences (what ran, what the folder holds):</p>
 <figure class="code wrap verbatim">
@@ -293,6 +402,7 @@
 </table>
 </div>
 <p>These 95% intervals overlap: <code>none</code> and <code>raw</code>; <code>raw</code> and <code>ormaos</code>; <code>raw</code> and <code>ormaos-values</code>; <code>ormaos</code> and <code>ormaos-values</code>. Where two intervals overlap, these runs do not show that one of the two arms scores above the other.</p>
+<p>The overview compares the arms: <a href="/benchmarks/#cost">what changes, and what it costs</a>, the tasks <a href="/benchmarks/#groups">in two groups</a>, <a href="/benchmarks/#not-helped">where Ormaos did not help</a> and <a href="/benchmarks/#cheat">what could have given an agent the answers</a>.</p>
 <h3>Tokens and cost per arm</h3>
 <p>Tokens are input, output and cache tokens added up, and the cost is in US dollars, both as the agent&#x27;s command line reports them. Median tokens per run of <code>ormaos</code> and <code>ormaos-values</code>, as a multiple of <code>none</code> and <code>raw</code>: <code>ormaos</code> 2.0x <code>none</code>, 1.4x <code>raw</code>; <code>ormaos-values</code> 2.4x <code>none</code>, 1.7x <code>raw</code>.</p>
 <div class="table-wrap">

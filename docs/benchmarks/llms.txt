@@ -6,7 +6,7 @@ Each page is plain Markdown at the address below; the HTML page is the same addr
 
 ## Pages
 
-- [Benchmarks](https://ormaos.com/benchmarks.md): where Ormaos changed the result and where it did not, situation by situation, what Ormaos data answered, one card per benchmark, and what is not measured yet
+- [Benchmarks](https://ormaos.com/benchmarks.md): static context against runtime context: what changes and what it costs, where Ormaos changed the result and where it did not, what could have given an agent the answers, one card per benchmark, and what is not measured yet
 - [knows2: what an agent knows about an execution](https://ormaos.com/benchmarks/knows2.md): the method, the charts, every question with the oracle's answer and every run's answer, and what the agents said when they could not answer
 - [knows: the earlier run](https://ormaos.com/benchmarks/knows.md): the earlier run of the same executions, and why knows2 replaced it
 - [fix: 8 programs that behaved otherwise than their README](https://ormaos.com/benchmarks/fix.md): 8 programs, 3 arms, the metric fixed, scored by the first attempt of every slot

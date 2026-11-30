@@ -1518,6 +1518,57 @@ table.situations td.num {
   }
 }
 
+/* The analysis: marks of another shape per agent, a note on a chart, the
+   method as boxes, quoted words. */
+.chart polygon.s1 { fill: var(--series-1); }
+.chart polygon.s2 { fill: var(--series-2); }
+.chart polygon.s3 { fill: var(--series-3); }
+.chart polygon.s4 { fill: var(--series-4); }
+.chart .ink { fill: var(--text-soft); }
+
+.chart text.note {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.chart text.title {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.chart rect.box {
+  fill: var(--panel);
+  stroke: var(--line);
+}
+
+.chart path.arrow {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+}
+
+blockquote.said {
+  margin: 16px 0 8px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--line);
+}
+
+blockquote.said p {
+  margin: 0 0 6px;
+}
+
+blockquote.said p.source {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+@media (min-width: 64rem) {
+  .bench main .band > :is(h4, blockquote) {
+    max-width: 70ch;
+    margin-inline: 0;
+  }
+}
+
 svg.mini {
   display: block;
   overflow: visible;
