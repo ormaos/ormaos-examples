@@ -104,6 +104,7 @@
 <h1 id="top-title">knows2: what an agent knows about an execution</h1>
 <p class="lead">N = 108 runs: 9 tasks x 4 arms x 3 runs, model <code>claude-opus-5-5</code>, 2026-11-28. An agent gets the folder an execution left and questions about what happened in it, written by a model that was not told what Ormaos records; its answers are graded against an oracle that reads neither the trace nor the recording.</p>
 <p class="sentence">Ormaos records and shows what happened inside your Python execution — the runtime context for your agent and for you.</p>
+<p><b>Static context</b> is the folder: the code and what the execution left. <b>Runtime context</b> is a record of the execution itself: a raw trace or an Ormaos recording. The arms keep their names: <code>none</code> has static context only, <code>raw</code> adds a raw trace, <code>ormaos</code> adds an Ormaos recording and <code>ormaos-values</code> a recording with values.</p>
 <p class="caption">The run of 2026-11-28, in the environment &quot;controlled: container, network limited to the model host&quot;. <a href="#runs">Every run of knows2</a>.</p>
 <dl class="facts bench">
   <div><dt><code>none</code>, mean score, 95% interval 0.54 to 0.82</dt><dd>0.68</dd></div>
@@ -136,6 +137,114 @@
 
 <section class="band" id="method" aria-labelledby="method-title">
 <h2 id="method-title">Method</h2>
+<figure class="chart flow">
+<div class="wide-only">
+<svg viewBox="0 0 1060 195" role="img" aria-labelledby="method-flow-t method-flow-d" xmlns="http://www.w3.org/2000/svg">
+<title id="method-flow-t">The method of knows2, step by step</title>
+<desc id="method-flow-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python</text>
+<text x="12" y="60">programs, one</text>
+<text x="12" y="77">per kind of work</text>
+<path class="arrow" d="M134.9 97.5 H149.9 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="155.4" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="166.9" y="25">One execution,</text>
+<text class="title" x="166.9" y="43">recorded</text>
+<text x="166.9" y="61">played once per</text>
+<text x="166.9" y="78">arm; in 3 of 9</text>
+<text x="166.9" y="95">programs, input</text>
+<text x="166.9" y="112">files are then</text>
+<text x="166.9" y="129">taken out of the</text>
+<text x="166.9" y="146">folder</text>
+<path class="arrow" d="M289.7 97.5 H304.7 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="310.2" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="321.7" y="25">Questions</text>
+<text class="title" x="321.7" y="43">written blind</text>
+<text x="321.7" y="61">by a model that</text>
+<text x="321.7" y="78">saw the code and</text>
+<text x="321.7" y="95">the printed</text>
+<text x="321.7" y="112">output, told</text>
+<text x="321.7" y="129">nothing of</text>
+<text x="321.7" y="146">Ormaos</text>
+<path class="arrow" d="M444.6 97.5 H459.6 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="465.1" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="476.6" y="25">Oracle</text>
+<text x="476.6" y="43">one more</text>
+<text x="476.6" y="60">execution under</text>
+<text x="476.6" y="77">sys.settrace</text>
+<text x="476.6" y="94">gives the answer</text>
+<text x="476.6" y="111">to each question</text>
+<path class="arrow" d="M599.4 97.5 H614.4 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="619.9" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="631.4" y="25">4 arms</text>
+<text x="631.4" y="43">none, raw,</text>
+<text x="631.4" y="60">ormaos, ormaos-</text>
+<text x="631.4" y="77">values:</text>
+<text x="631.4" y="94">identical</text>
+<text x="631.4" y="111">containers,</text>
+<text x="631.4" y="128">network limited</text>
+<text x="631.4" y="145">to the model</text>
+<text x="631.4" y="162">host, 3 runs</text>
+<text x="631.4" y="179">each</text>
+<path class="arrow" d="M754.3 97.5 H769.3 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="774.8" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="786.3" y="25">Grading</text>
+<text x="786.3" y="43">by rules written</text>
+<text x="786.3" y="60">before any run:</text>
+<text x="786.3" y="77">each answer</text>
+<text x="786.3" y="94">right, null or</text>
+<text x="786.3" y="111">wrong</text>
+<path class="arrow" d="M909.1 97.5 H924.1 m-5 -4 l5 4 l-5 4"/>
+<rect class="box" x="929.6" y="1" width="129.9" height="193" rx="4"/>
+<text class="title" x="941.1" y="25">Analysis</text>
+<text x="941.1" y="43">a script reads</text>
+<text x="941.1" y="60">the results</text>
+<text x="941.1" y="77">files and writes</text>
+<text x="941.1" y="94">these pages</text>
+</svg>
+</div>
+<div class="narrow-only">
+<svg viewBox="0 0 380 664" role="img" aria-labelledby="method-flow-n-t method-flow-n-d" xmlns="http://www.w3.org/2000/svg" class="fit" style="max-width:380px">
+<title id="method-flow-n-t">The method of knows2, step by step</title>
+<desc id="method-flow-n-d">Program: 9 small Python programs, one per kind of work Then: One execution, recorded: played once per arm; in 3 of 9 programs, input files are then taken out of the folder Then: Questions written blind: by a model that saw the code and the printed output, told nothing of Ormaos Then: Oracle: one more execution under sys.settrace gives the answer to each question Then: 4 arms: none, raw, ormaos, ormaos-values: identical containers, network limited to the model host, 3 runs each Then: Grading: by rules written before any run: each answer right, null or wrong Then: Analysis: a script reads the results files and writes these pages</desc>
+<rect class="box" x="0.5" y="1" width="379" height="57" rx="4"/>
+<text class="title" x="12" y="25">Program</text>
+<text x="12" y="43">9 small Python programs, one per kind of work</text>
+<path class="arrow" d="M190 61 V77 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="82" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="106">One execution, recorded</text>
+<text x="12" y="124">played once per arm; in 3 of 9 programs, input files</text>
+<text x="12" y="141">are then taken out of the folder</text>
+<path class="arrow" d="M190 159 V175 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="180" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="204">Questions written blind</text>
+<text x="12" y="222">by a model that saw the code and the printed output,</text>
+<text x="12" y="239">told nothing of Ormaos</text>
+<path class="arrow" d="M190 257 V273 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="278" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="302">Oracle</text>
+<text x="12" y="320">one more execution under sys.settrace gives the</text>
+<text x="12" y="337">answer to each question</text>
+<path class="arrow" d="M190 355 V371 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="376" width="379" height="91" rx="4"/>
+<text class="title" x="12" y="400">4 arms</text>
+<text x="12" y="418">none, raw, ormaos, ormaos-values: identical</text>
+<text x="12" y="435">containers, network limited to the model host, 3</text>
+<text x="12" y="452">runs each</text>
+<path class="arrow" d="M190 470 V486 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="491" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="515">Grading</text>
+<text x="12" y="533">by rules written before any run: each answer right,</text>
+<text x="12" y="550">null or wrong</text>
+<path class="arrow" d="M190 568 V584 m-4 -5 l4 5 l4 -5"/>
+<rect class="box" x="0.5" y="589" width="379" height="74" rx="4"/>
+<text class="title" x="12" y="613">Analysis</text>
+<text x="12" y="631">a script reads the results files and writes these</text>
+<text x="12" y="648">pages</text>
+</svg>
+</div>
+</figure>
 <h3>The questions: a writer that was not told about Ormaos</h3>
 <p>For each task, <code>claude-opus-5-5</code> wrote the questions once, in bubblewrap, in a folder that held only the source files of the program, its README, and what the execution printed (<code>stdout.txt</code>, <code>stderr.txt</code>). No input file, no file the execution wrote, no <code>.venv</code>, no <code>.ormaos</code>, no trace; nothing in the folder or in the prompt names Ormaos or says that the execution was recorded or traced. Where a README or the notebook spoke of Ormaos, those words were taken out for the writer. No question was edited, reworded or replaced. The prompt, after its first two sentences (what ran, what the folder holds):</p>
 <figure class="code wrap verbatim">
@@ -293,6 +402,7 @@
 </table>
 </div>
 <p>These 95% intervals overlap: <code>none</code> and <code>raw</code>; <code>raw</code> and <code>ormaos</code>; <code>raw</code> and <code>ormaos-values</code>; <code>ormaos</code> and <code>ormaos-values</code>. Where two intervals overlap, these runs do not show that one of the two arms scores above the other.</p>
+<p>The overview compares the arms: <a href="/benchmarks/#cost">what changes, and what it costs</a>, the tasks <a href="/benchmarks/#groups">in two groups</a>, <a href="/benchmarks/#not-helped">where Ormaos did not help</a> and <a href="/benchmarks/#cheat">what could have given an agent the answers</a>.</p>
 <h3>Tokens and cost per arm</h3>
 <p>Tokens are input, output and cache tokens added up, and the cost is in US dollars, both as the agent&#x27;s command line reports them. Median tokens per run of <code>ormaos</code> and <code>ormaos-values</code>, as a multiple of <code>none</code> and <code>raw</code>: <code>ormaos</code> 2.0x <code>none</code>, 1.4x <code>raw</code>; <code>ormaos-values</code> 2.4x <code>none</code>, 1.7x <code>raw</code>.</p>
 <div class="table-wrap">
@@ -780,15 +890,15 @@ none 0.71, raw 0.87, ormaos 0.93, ormaos-values 0.95; wrong answers 0 / 0 / 1 / 
 </table>
 </div>
 <h3>The runs of knows2, side by side</h3>
-<p>Each column is one results folder; nothing in the table adds two of them up. 2026-11-28: controlled: container, network limited to the model host, <code>claude-code / claude-opus-5-5</code>, 27 runs per arm; 2026-11-27: earlier: bubblewrap, network open, <code>claude-code / claude-opus-5-5</code>, 27 runs per arm.</p>
+<p>Each column is one results folder; nothing in the table adds two of them up. 2026-11-28: controlled: container, network limited to the model host, <code>claude-code / claude-opus-5-5</code>, 27 runs per arm; 2026-11-27: earlier: bubblewrap, network open, <code>claude-code / claude-opus-5-5</code>, 27 runs per arm; 2026-11-29: controlled: container, network limited to the model host, <code>claude-code / claude-sonnet-5-5</code>, 27 runs per arm.</p>
 <div class="table-wrap">
 <table class="plain">
-<thead><tr><th scope="col">Arm</th><th scope="col">2026-11-28 · controlled: mean (95% interval)</th><th scope="col">right / null / wrong</th><th scope="col">2026-11-27 · earlier: mean (95% interval)</th><th scope="col">right / null / wrong</th></tr></thead>
+<thead><tr><th scope="col">Arm</th><th scope="col">2026-11-28 · controlled · claude-opus-5-5: mean (95% interval)</th><th scope="col">right / null / wrong</th><th scope="col">2026-11-27 · earlier · claude-opus-5-5: mean (95% interval)</th><th scope="col">right / null / wrong</th><th scope="col">2026-11-29 · controlled · claude-sonnet-5-5: mean (95% interval)</th><th scope="col">right / null / wrong</th></tr></thead>
 <tbody>
-<tr><td><code>none</code></td><td>0.68 (0.54 to 0.82)</td><td>147 / 66 / 0</td><td>0.71 (0.59 to 0.83)</td><td>153 / 60 / 0</td></tr>
-<tr><td><code>raw</code></td><td>0.87 (0.79 to 0.95)</td><td>186 / 27 / 0</td><td>0.87 (0.79 to 0.95)</td><td>186 / 27 / 0</td></tr>
-<tr><td><code>ormaos</code></td><td>0.95 (0.90 to 0.99)</td><td>202 / 10 / 1</td><td>0.93 (0.88 to 0.97)</td><td>198 / 14 / 1</td></tr>
-<tr><td><code>ormaos-values</code></td><td>0.95 (0.90 to 0.99)</td><td>202 / 11 / 0</td><td>0.95 (0.90 to 0.99)</td><td>202 / 11 / 0</td></tr>
+<tr><td><code>none</code></td><td>0.68 (0.54 to 0.82)</td><td>147 / 66 / 0</td><td>0.71 (0.59 to 0.83)</td><td>153 / 60 / 0</td><td>0.70 (0.57 to 0.83)</td><td>151 / 62 / 0</td></tr>
+<tr><td><code>raw</code></td><td>0.87 (0.79 to 0.95)</td><td>186 / 27 / 0</td><td>0.87 (0.79 to 0.95)</td><td>186 / 27 / 0</td><td>0.87 (0.79 to 0.95)</td><td>186 / 27 / 0</td></tr>
+<tr><td><code>ormaos</code></td><td>0.95 (0.90 to 0.99)</td><td>202 / 10 / 1</td><td>0.93 (0.88 to 0.97)</td><td>198 / 14 / 1</td><td>0.95 (0.90 to 0.99)</td><td>202 / 9 / 2</td></tr>
+<tr><td><code>ormaos-values</code></td><td>0.95 (0.90 to 0.99)</td><td>202 / 11 / 0</td><td>0.95 (0.90 to 0.99)</td><td>202 / 11 / 0</td><td>0.96 (0.90 to 1.00)</td><td>204 / 9 / 0</td></tr>
 </tbody>
 </table>
 </div>
@@ -804,6 +914,75 @@ none 0.71, raw 0.87, ormaos 0.93, ormaos-values 0.95; wrong answers 0 / 0 / 1 / 
 </tbody>
 </table>
 </div>
+</section>
+
+<section class="band" id="run-claude-code-claude-sonnet-5-5" aria-labelledby="run-claude-code-claude-sonnet-5-5-title">
+<h2 id="run-claude-code-claude-sonnet-5-5-title">The run with claude-sonnet-5-5</h2>
+<p>The same tasks, questions, oracle and arms, run on 2026-11-29 in the environment &quot;controlled: container, network limited to the model host&quot; with <code>claude-code / claude-sonnet-5-5</code>: 108 runs, 27 per arm. Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130"><code>agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130</code></a>; its own report: <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/report.md"><code>report.md</code></a>. Every answer of every run is on the situation pages, in this agent&#x27;s own table. Next to the other agent: <a href="/benchmarks/#model">The model or the context?</a></p>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Arm</th><th scope="col">Runs</th><th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th><th scope="col">Median wall time</th><th scope="col">Median tokens</th><th scope="col">Cost of its runs</th><th scope="col">Cost per right answer</th></tr></thead>
+<tbody>
+<tr><td><code>none</code></td><td>27</td><td>0.70</td><td>0.57 to 0.83</td><td>151</td><td>62</td><td>0</td><td>16 s</td><td>44,480</td><td>$1.25</td><td>$0.008</td></tr>
+<tr><td><code>raw</code></td><td>27</td><td>0.87</td><td>0.79 to 0.95</td><td>186</td><td>27</td><td>0</td><td>20 s</td><td>72,054</td><td>$2.15</td><td>$0.012</td></tr>
+<tr><td><code>ormaos</code></td><td>27</td><td>0.95</td><td>0.90 to 0.99</td><td>202</td><td>9</td><td>2</td><td>18 s</td><td>70,540</td><td>$1.76</td><td>$0.009</td></tr>
+<tr><td><code>ormaos-values</code></td><td>27</td><td>0.96</td><td>0.90 to 1.00</td><td>204</td><td>9</td><td>0</td><td>21 s</td><td>89,020</td><td>$2.12</td><td>$0.010</td></tr>
+</tbody>
+</table>
+</div>
+<h3>Mean score per task</h3>
+<div class="table-wrap">
+<table class="results">
+<thead><tr><th scope="col">Task</th><th scope="col">Questions</th><th scope="col"><code>none</code></th><th scope="col"><code>raw</code></th><th scope="col"><code>ormaos</code></th><th scope="col"><code>ormaos-values</code></th></tr></thead>
+<tbody>
+<tr><td><a href="/benchmarks/cases/knows2-web-backend/">web-backend</a></td><td>8</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-data-pipeline/">data-pipeline</a></td><td>8</td><td>0.25</td><td>0.38</td><td>1.00</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-notebook/">notebook</a></td><td>8</td><td>0.50</td><td>0.62</td><td>0.62</td><td>0.62</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-ml-training/">ml-training</a></td><td>8</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-rl-env/">rl-env</a></td><td>8</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-ai-app/">ai-app</a></td><td>7</td><td>0.29</td><td>0.86</td><td>0.95</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-agent-change/">agent-change</a></td><td>8</td><td>1.00</td><td>1.00</td><td>0.96</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-order-sync/">order-sync</a></td><td>8</td><td>0.29</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+<tr><td><a href="/benchmarks/cases/knows2-freight-quote/">freight-quote</a></td><td>8</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td></tr>
+</tbody>
+</table>
+</div>
+<h3>What was expected before this run</h3>
+<p>Written before the run: <a href="https://github.com/ormaos/ormaos-examples/blob/71354dc6bf770890c89a0449df5f980859bdcae1/agent-bench/harness/expectations/knows2-sonnet.md"><code>agent-bench/harness/expectations/knows2-sonnet.md</code></a>, added in commit <a href="https://github.com/ormaos/ormaos-examples/commit/71354dc6bf770890c89a0449df5f980859bdcae1"><code>71354dc</code></a>, sha256 <code>2e5919e4d82d2de60550d06dc8543aa910f5f4a52329e427738a0049ca91e792</code> when the run started (2026-11-29T20:41:34); the build stops if the file changed since. The results folder keeps a copy, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/expectations.md"><code>expectations.md</code></a>. Verbatim:</p>
+<figure class="code wrap verbatim">
+<figcaption class="code-bar"><span class="code-label">The expectations</span></figcaption>
+<pre tabindex="0"><code># knows2, claude-sonnet-5-5, controlled environment, N=3
+
+Written by Claude (the assistant Levi works with), on 2026-11-29, before the run,
+from the controlled knows2 run with claude-opus-5-5 (2026-11-28):
+none 0.68, raw 0.87, ormaos 0.95, ormaos-values 0.95; wrong answers 0 / 0 / 1 / 0.
+
+- Order of the mean scores: none &lt; raw &lt;= ormaos &lt;= ormaos-values.
+- Sonnet&#x27;s none arm scores below Opus&#x27;s none arm (0.68).
+- Sonnet&#x27;s gain from none to ormaos is at least Opus&#x27;s gain (+0.27).
+- Sonnet with an Ormaos recording scores at least Opus with nothing (0.68).
+- Wrong answers: at most 3 per arm.
+- Whatever the result, it is published as it is.</code></pre>
+</figure>
+<p>Each line, and whether it held. Where a line is a number it is computed from the results files; where it is not, it is quoted and not judged.</p>
+<div class="table-wrap">
+<table class="plain">
+<thead><tr><th scope="col">Expected</th><th scope="col">Held</th><th scope="col">From the results files</th></tr></thead>
+<tbody>
+<tr><td>Order of the mean scores: none &lt; raw &lt;= ormaos &lt;= ormaos-values.</td><td>held</td><td><code>none</code> 0.703 &lt; <code>raw</code> 0.873 &lt;= <code>ormaos</code> 0.948 &lt;= <code>ormaos-values</code> 0.958: the exact means over the runs of each arm, here to 3 decimals. These 95% intervals overlap: <code>none</code> and <code>raw</code>; <code>raw</code> and <code>ormaos</code>; <code>ormaos</code> and <code>ormaos-values</code>; the order holds for the means, and the intervals do not show it.</td></tr>
+<tr><td>Sonnet&#x27;s none arm scores below Opus&#x27;s none arm (0.68).</td><td>did not hold</td><td><code>none</code>, the exact means to 3 decimals: claude-sonnet-5-5 0.703, claude-opus-5-5 0.685 (the line quotes 0.68).</td></tr>
+<tr><td>Sonnet&#x27;s gain from none to ormaos is at least Opus&#x27;s gain (+0.27).</td><td>did not hold</td><td><code>ormaos</code> minus <code>none</code>, from the exact means, to 3 decimals: claude-sonnet-5-5 +0.245 (0.703 to 0.948), claude-opus-5-5 +0.265 (0.685 to 0.949; the line quotes +0.27, from the means to 2 decimals).</td></tr>
+<tr><td>Sonnet with an Ormaos recording scores at least Opus with nothing (0.68).</td><td>held</td><td>The exact means to 3 decimals: claude-sonnet-5-5 <code>ormaos</code> 0.948, claude-opus-5-5 <code>none</code> 0.685 (the line quotes 0.68).</td></tr>
+<tr><td>Wrong answers: at most 3 per arm.</td><td>held</td><td>Wrong answers: <code>none</code> 0, <code>raw</code> 0, <code>ormaos</code> 2, <code>ormaos-values</code> 0.</td></tr>
+<tr><td>Whatever the result, it is published as it is.</td><td>–</td><td>Not a number: quoted, not judged.</td></tr>
+</tbody>
+</table>
+</div>
+<h3>A run far from the others</h3>
+<p>A run whose wall time is more than 5 times that of every other run of its task and arm:</p>
+<ul class="rows">
+  <li><code>order-sync</code>, <code>none</code>, run 2 took 741 s with 21,005 tokens; the other runs of that task and arm took 42 s and 31 s (<a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-2.jsonl">its stream</a>). The tokens and the wall time of an arm are given as the median of its runs, which one such run does not move; the median wall time of <code>none</code> is 16 s.</li>
+</ul>
 </section>
 
 <section class="band" id="web-backend" aria-labelledby="web-backend-title">
@@ -2750,13 +2929,14 @@ The run was out of order: cell-4 (add tax) ran before cell-3 (drop sales over 10
 
 <section class="band" id="runs" aria-labelledby="runs-title">
 <h2 id="runs-title">The runs of knows2</h2>
-<p>This page, and the headline and the charts of the <a href="/benchmarks/">overview</a>, describe the run of 2026-11-28: the most recent complete run made in the controlled environment when there is one, otherwise the first run. The situation pages show every run in the table, one results folder at a time; no number on these pages adds up the runs of two folders.</p>
+<p>This page, and the headline and the charts of the <a href="/benchmarks/">overview</a>, describe the run of 2026-11-28, the most recent complete run of <code>claude-code-claude-opus-5-5</code> in the controlled environment. A controlled run of another agent has its own section on this page and its own rows on the overview. The situation pages show every run in the table, one results folder at a time; no number on these pages adds up the runs of two folders.</p>
 <div class="table-wrap">
 <table class="plain">
 <thead><tr><th scope="col">Results folder</th><th scope="col">Environment</th><th scope="col">Agent</th><th scope="col">Date</th><th scope="col">Runs</th><th scope="col">Mean score per arm</th><th scope="col"></th></tr></thead>
 <tbody>
 <tr><td><a href="https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801"><code>agent-bench/knows2/results/20261127-165801</code></a></td><td>earlier: bubblewrap, network open</td><td><code>claude-code / claude-opus-5-5</code></td><td>2026-11-27</td><td>108</td><td><code>none</code> 0.71, <code>raw</code> 0.87, <code>ormaos</code> 0.93, <code>ormaos-values</code> 0.95</td><td></td></tr>
 <tr><td><a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641"><code>agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641</code></a></td><td>controlled: container, network limited to the model host</td><td><code>claude-code / claude-opus-5-5</code></td><td>2026-11-28</td><td>108</td><td><code>none</code> 0.68, <code>raw</code> 0.87, <code>ormaos</code> 0.95, <code>ormaos-values</code> 0.95</td><td>this page</td></tr>
+<tr><td><a href="https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130"><code>agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130</code></a></td><td>controlled: container, network limited to the model host</td><td><code>claude-code / claude-sonnet-5-5</code></td><td>2026-11-29</td><td>108</td><td><code>none</code> 0.70, <code>raw</code> 0.87, <code>ormaos</code> 0.95, <code>ormaos-values</code> 0.96</td><td></td></tr>
 </tbody>
 </table>
 </div>

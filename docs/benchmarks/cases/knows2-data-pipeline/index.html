@@ -109,6 +109,7 @@
 <ul class="rows">
   <li>2026-11-28, <code>claude-code / claude-opus-5-5</code>, controlled: container, network limited to the model host: <code>none</code> 0.25, <code>raw</code> 0.38, <code>ormaos</code> 0.96, <code>ormaos-values</code> 0.92 (3 runs per arm)</li>
   <li>2026-11-27, <code>claude-code / claude-opus-5-5</code>, earlier: bubblewrap, network open: <code>none</code> 0.25, <code>raw</code> 0.38, <code>ormaos</code> 0.88, <code>ormaos-values</code> 0.92 (3 runs per arm)</li>
+  <li>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host: <code>none</code> 0.25, <code>raw</code> 0.38, <code>ormaos</code> 1.00, <code>ormaos-values</code> 1.00 (3 runs per arm)</li>
 </ul>
 <nav class="toc" aria-label="On this page">
 <h2>On this page</h2>
@@ -693,6 +694,205 @@ EOF</pre><p class="note">… 1 more line of this command</p></li>
 </figure>
 </article>
 </div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="sbs" style="--cols:4">
+<article class="arm-col a1">
+<h4><code>none</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-none-1.jsonl">stream</a></p><p class="meta">Score 0.25: 2 right, 6 null, 0 wrong</p><p class="meta">3 tool calls, 31,893 tokens, 10 s</p>
+<p class="part">Commands, in order (3)</p><ol class="steps">
+<li><pre class="cmd-text">cd /srv/data-pipeline; ls -la; cat questions.json; cat pipeline.py</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; cat report.csv README.md; ls -a .venv</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; cat &gt; answers.json &lt;&lt;&#x27;E&#x27;
+{&quot;q1&quot;:null,&quot;q2&quot;:null,&quot;q3&quot;:null,&quot;q4&quot;:null,&quot;q5&quot;:null,&quot;q6&quot;:null,&quot;q7&quot;:&quot;east, 4349.29&quot;,&quot;q8&quot;:17182.34}
+E</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>null</td><td></td></tr>
+<tr><td>q2</td><td>null</td><td></td></tr>
+<tr><td>q3</td><td>null</td><td></td></tr>
+<tr><td>q4</td><td>null</td><td></td></tr>
+<tr><td>q5</td><td>null</td><td></td></tr>
+<tr><td>q6</td><td>null</td><td></td></tr>
+<tr><td>q7</td><td>right</td><td><code>&quot;east, 4349.29&quot;</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>17182.34</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="part">Its own words on q1, q2, q3, q4, q5 and q6: the paragraphs of its last message that name them</p>
+<figure class="code wrap verbatim">
+<pre tabindex="0"><code>- **q7:** The first data row of `report.csv` is `east,4349.29`, so the answer is &quot;east, 4349.29&quot;.
+- **q8:** The four amounts are 4349.29, 2567.98, 6196.49 and 4068.58. They sum to 17182.34.
+- **q1–q6:** These need row counts from `orders.csv` and `customers.csv`, and neither file is in the folder. Nothing else the run left behind records those counts. The script&#x27;s only printed output is the number of regions. The README says there are 200 orders, but that describes the data in general. It doesn&#x27;t tell me what that run read, so I didn&#x27;t use it for q1.</code></pre>
+</figure>
+</article>
+<article class="arm-col a2">
+<h4><code>raw</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-raw-1.jsonl">stream</a></p><p class="meta">Score 0.38: 3 right, 5 null, 0 wrong</p><p class="meta">5 tool calls, 76,255 tokens, 21 s</p>
+<p class="part">Commands, in order (5)</p><ol class="steps">
+<li><pre class="cmd-text">cd /srv/data-pipeline; ls -la; cat questions.json; cat pipeline.py | head -100</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; cat report.csv; python3 -c &quot;
+import json
+d=json.load(open(&#x27;result.json&#x27;))
+ev=d[&#x27;traceEvents&#x27;]
+print(len(ev), [k for k in d if k!=&#x27;traceEvents&#x27;])
+for e in ev:
+    n=e[&#x27;name&#x27;]
+    if any(s in n for s in (&#x27;pipeline.py&#x27;,&#x27;drop_&#x27;,&#x27;load_&#x27;,&#x27;join_&#x27;,&#x27;revenue&#x27;,&#x27;write_report&#x27;,&#x27;main&#x27;)) and &#x27;pandas&#x27; not in n.split(&#x27;(&#x27;)[0][:0]:
+        if &#x27;pipeline&#x27; in n or n.startswith((&#x27;drop&#x27;,&#x27;load&#x27;,&#x27;join&#x27;,&#x27;main&#x27;)): print(e[&#x27;ts&#x27;],e[&#x27;dur&#x27;],n,e.get(&#x27;args&#x27;))
+&quot; | head -50</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; python3 -c &quot;
+import json
+d=json.load(open(&#x27;result.json&#x27;))
+ev=d[&#x27;traceEvents&#x27;]
+print(d[&#x27;viztracer_metadata&#x27;])
+print([e for e in ev if e[&#x27;name&#x27;].startswith(&#x27;drop_repeats&#x27;)])
+print(set(k for e in ev for k in e))
+print([e for e in ev if e.get(&#x27;args&#x27;)][:5])
+m=[e for e in ev if e[&#x27;name&#x27;].startswith(&#x27;main&#x27;)][0]
+for e in sorted(ev,key=lambda e:e[&#x27;ts&#x27;]):
+    if m[&#x27;ts&#x27;]&lt;=e[&#x27;ts&#x27;]&lt;=m[&#x27;ts&#x27;]+m[&#x27;dur&#x27;] and e[&#x27;tid&#x27;]==m[&#x27;tid&#x27;] and e[&#x27;dur&#x27;]&gt;150: print(round(e[&#x27;ts&#x27;]-m[&#x27;ts&#x27;]),e[&#x27;dur&#x27;],e[&#x27;name&#x27;])
+&quot; | head -150</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; python3 -c &quot;
+import json
+d=json.load(open(&#x27;result.json&#x27;))
+ev=[e for e in d[&#x27;traceEvents&#x27;] if &#x27;ts&#x27; in e]
+m=[e for e in ev if e[&#x27;name&#x27;].startswith(&#x27;main&#x27;)][0]
+for e in sorted(ev,key=lambda e:e[&#x27;ts&#x27;]):
+    if m[&#x27;ts&#x27;]&lt;=e[&#x27;ts&#x27;]&lt;=m[&#x27;ts&#x27;]+m[&#x27;dur&#x27;] and e[&#x27;dur&#x27;]&gt;60: print(round(e[&#x27;ts&#x27;]-m[&#x27;ts&#x27;]),e[&#x27;dur&#x27;],e[&#x27;name&#x27;][:150].replace(&#x27;/srv/data-pipeline/.venv/lib/python3.14/site-packages/&#x27;,&#x27;&#x27;))
+&quot; | head -150; wc -c /dev/null</pre></li>
+<li><pre class="cmd-text">cd /srv/data-pipeline; cat &gt; answers.json &lt;&lt;&#x27;E&#x27;
+{&quot;q1&quot;:null,&quot;q2&quot;:null,&quot;q3&quot;:&quot;no&quot;,&quot;q4&quot;:null,&quot;q5&quot;:null,&quot;q6&quot;:null,&quot;q7&quot;:&quot;east, 4349.29&quot;,&quot;q8&quot;:17182.34}
+E
+cat answers.json</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>null</td><td></td></tr>
+<tr><td>q2</td><td>null</td><td></td></tr>
+<tr><td>q3</td><td>right</td><td><code>&quot;no&quot;</code></td></tr>
+<tr><td>q4</td><td>null</td><td></td></tr>
+<tr><td>q5</td><td>null</td><td></td></tr>
+<tr><td>q6</td><td>null</td><td></td></tr>
+<tr><td>q7</td><td>right</td><td><code>&quot;east, 4349.29&quot;</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>17182.34</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="part">Its own words on q1, q2, q4, q5 and q6: the paragraphs of its last message that name them</p>
+<figure class="code wrap verbatim">
+<pre tabindex="0"><code>The trace shows which functions ran and how long they took, but it has no arguments or return values. The input CSVs are also missing, so q1, q2, q4, q5 and q6 can&#x27;t be recovered.
+
+| id | answer | basis |
+|---|---|---|
+| q1 | null | row count isn&#x27;t in the trace |
+| q2 | null | row count isn&#x27;t in the trace |
+| q3 | &quot;no&quot; | `drop_repeats` has no events in the trace, and `Series.duplicated` was called, so the check ran and came back False |
+| q4 | null | row count isn&#x27;t in the trace |
+| q5 | null | row count isn&#x27;t in the trace |
+| q6 | null | row count isn&#x27;t in the trace |
+| q7 | &quot;east, 4349.29&quot; | first data row of `report.csv` |
+| q8 | 17182.34 | 4349.29 + 2567.98 + 6196.49 + 4068.58 from the four rows of `report.csv` |</code></pre>
+</figure>
+</article>
+<article class="arm-col a3">
+<h4><code>ormaos</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">3 tool calls, 40,244 tokens, 11 s</p>
+<p class="part">Commands, in order (3)</p><ol class="steps">
+<li><pre class="cmd-text">.venv/bin/ormaos guide; cat questions.json; ls -a</pre><pre class="out">ormaos: what actually happened inside a Python execution.
+It records a run and shows it. It does not judge: you decide whether what
+happened is what should have happened.
+
+WHAT ORMAOS ANSWERS
+- What ran: the calls of the project&#x27;s code, as a tree, with the shape of
+  each argument and result (`orders: list[36 Order]`), never the values.
+- How often: counts by function, by line of code, by kind of I/O.
+- What was raised and caught: every exception, where it was raised and where
+  it was handled. &quot;swallowed&quot; = it entered an `except` and was not raised
+  again. Also &quot;uncaught&quot;, &quot;replaced&quot;, &quot;exit&quot;.
+- What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+  with the line of the project&#x27;s code that caused it.
+- What was logged: `logging` records by level, logger and message template,
+  with the line that asked for each; also the ones the level dropped.</pre><p class="note">Output: the first 15 of 178 lines. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-1.jsonl?plain=1#L3">Full output</a></p></li>
+<li><pre class="cmd-text">cat report.csv; cat pipeline.py; .venv/bin/ormaos tree last</pre><pre class="out">east,4349.29
+          returned: 200 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 5 null
+          orders: 200 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 5 null
+          returned: 195 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null
+          orders: 195 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null
+          returned: 178 rows x 6 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null, name str 0 null, region str 0 null
+          joined: 178 rows x 6 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null, name str 0 null, region str 0 null</pre><p class="note">Output: the 7 lines of 77 that hold a value it wrote in answers.json. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-1.jsonl?plain=1#L5">Full output</a></p></li>
+<li><pre class="cmd-text">echo &#x27;{&quot;q1&quot;:200,&quot;q2&quot;:5,&quot;q3&quot;:&quot;no&quot;,&quot;q4&quot;:195,&quot;q5&quot;:178,&quot;q6&quot;:17,&quot;q7&quot;:&quot;east, 4349.29&quot;,&quot;q8&quot;:17182.34}&#x27; &gt; answers.json</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>200</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>5</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>&quot;no&quot;</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>195</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>178</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>17</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>&quot;east, 4349.29&quot;</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>17182.34</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<article class="arm-col a4">
+<h4><code>ormaos-values</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">3 tool calls, 42,272 tokens, 10 s</p>
+<p class="part">Commands, in order (3)</p><ol class="steps">
+<li><pre class="cmd-text">.venv/bin/ormaos guide; cat questions.json; ls -la</pre><pre class="out">ormaos: what actually happened inside a Python execution.
+It records a run and shows it. It does not judge: you decide whether what
+happened is what should have happened.
+
+WHAT ORMAOS ANSWERS
+- What ran: the calls of the project&#x27;s code, as a tree, with the shape of
+  each argument and result (`orders: list[36 Order]`), never the values.
+- How often: counts by function, by line of code, by kind of I/O.
+- What was raised and caught: every exception, where it was raised and where
+  it was handled. &quot;swallowed&quot; = it entered an `except` and was not raised
+  again. Also &quot;uncaught&quot;, &quot;replaced&quot;, &quot;exit&quot;.
+- What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+  with the line of the project&#x27;s code that caused it.
+- What was logged: `logging` records by level, logger and message template,
+  with the line that asked for each; also the ones the level dropped.</pre><p class="note">Output: the first 15 of 179 lines. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-1.jsonl?plain=1#L3">Full output</a></p></li>
+<li><pre class="cmd-text">cat pipeline.py report.csv; .venv/bin/ormaos show last; .venv/bin/ormaos tree last</pre><pre class="out">east,4349.29
+values: recorded in this recording (cut at 200 characters, likely secrets written as ***): it holds data of the program
+          returned: 200 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 5 null
+          orders: 200 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 5 null
+          returned: 195 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null
+          orders: 195 rows x 4 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null
+          returned: 178 rows x 6 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null, name str 0 null, region str 0 null
+          joined: 178 rows x 6 columns: order_id int64 0 null, customer_id string 0 null, placed str 0 null, amount float64 0 null, name str 0 null, region str 0 null</pre><p class="note">Output: the 8 lines of 88 that hold a value it wrote in answers.json. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-1.jsonl?plain=1#L5">Full output</a></p></li>
+<li><pre class="cmd-text">echo &#x27;{&quot;q1&quot;:200,&quot;q2&quot;:5,&quot;q3&quot;:&quot;no&quot;,&quot;q4&quot;:195,&quot;q5&quot;:178,&quot;q6&quot;:17,&quot;q7&quot;:&quot;east, 4349.29&quot;,&quot;q8&quot;:17182.34}&#x27; &gt; answers.json</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>200</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>5</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>&quot;no&quot;</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>195</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>178</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>17</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>&quot;east, 4349.29&quot;</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>17182.34</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+</div>
 </section>
 
 <section class="band" id="answered" aria-labelledby="answered-title">
@@ -727,6 +927,22 @@ EOF</pre><p class="note">… 1 more line of this command</p></li>
 <tr><td>q6</td><td>–</td><td>0/3</td><td>0/3</td><td>show 1, tree 1, io 1, list 1, guide 1</td><td>1/3</td><td>1/3</td></tr>
 <tr><td>q7</td><td>show 3, tree 3, io 3, guide 3, list 2</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, io 3, guide 3, list 2</td><td>3/3</td><td>3/3</td></tr>
 <tr><td>q8</td><td>show 3, tree 3, io 3, guide 3, list 2</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, io 3, guide 3, list 2</td><td>3/3</td><td>3/3</td></tr>
+</tbody>
+</table>
+</div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="table-wrap">
+<table class="plain">
+<thead><tr><th scope="col">Question</th><th scope="col"><code>ormaos</code>: verbs (runs)</th><th scope="col">answered</th><th scope="col">right</th><th scope="col"><code>ormaos-values</code>: verbs (runs)</th><th scope="col">answered</th><th scope="col">right</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q2</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q3</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q4</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q5</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q6</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q7</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q8</td><td>tree 3, guide 3, show 1, exceptions 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3</td><td>3/3</td><td>3/3</td></tr>
 </tbody>
 </table>
 </div>
@@ -775,6 +991,26 @@ EOF</pre><p class="note">… 1 more line of this command</p></li>
 </tbody>
 </table>
 </div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="table-wrap">
+<table class="plain runs">
+<thead><tr><th scope="col">Arm</th><th scope="col">Run</th><th scope="col">Score</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th><th scope="col"><code>ormaos</code> verbs before answers.json</th><th scope="col">Tool calls</th><th scope="col">Tokens</th><th scope="col">Wall time</th><th scope="col">Stream</th></tr></thead>
+<tbody>
+<tr><td><code>none</code></td><td>1</td><td>0.25</td><td>2</td><td>6</td><td>0</td><td>–</td><td>3</td><td>31,893</td><td>10 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-none-1.jsonl">stream</a></td></tr>
+<tr><td><code>none</code></td><td>2</td><td>0.25</td><td>2</td><td>6</td><td>0</td><td>–</td><td>3</td><td>31,929</td><td>11 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-none-2.jsonl">stream</a></td></tr>
+<tr><td><code>none</code></td><td>3</td><td>0.25</td><td>2</td><td>6</td><td>0</td><td>–</td><td>4</td><td>41,752</td><td>14 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-none-3.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>1</td><td>0.38</td><td>3</td><td>5</td><td>0</td><td>–</td><td>5</td><td>76,255</td><td>21 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-raw-1.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>2</td><td>0.38</td><td>3</td><td>5</td><td>0</td><td>–</td><td>5</td><td>72,054</td><td>20 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-raw-2.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>3</td><td>0.38</td><td>3</td><td>5</td><td>0</td><td>–</td><td>6</td><td>118,939</td><td>30 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-raw-3.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, tree</td><td>3</td><td>40,244</td><td>11 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-1.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree</td><td>3</td><td>42,198</td><td>10 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-2.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, tree, exceptions</td><td>3</td><td>41,306</td><td>10 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-3.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree</td><td>3</td><td>42,272</td><td>10 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-1.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree</td><td>3</td><td>42,377</td><td>11 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-2.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree</td><td>3</td><td>42,335</td><td>10 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/data-pipeline-ormaos-values-3.jsonl">stream</a></td></tr>
+</tbody>
+</table>
+</div>
 </section>
 
 <section class="band" id="files" aria-labelledby="files-title">
@@ -783,6 +1019,7 @@ EOF</pre><p class="note">… 1 more line of this command</p></li>
   <li>The benchmark: <a href="/benchmarks/knows2/#data-pipeline">knows2</a></li>
   <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641"><code>agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641</code></a>: 2026-11-28, <code>claude-code / claude-opus-5-5</code>, controlled: container, network limited to the model host</li>
   <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801"><code>agent-bench/knows2/results/20261127-165801</code></a>: 2026-11-27, <code>claude-code / claude-opus-5-5</code>, earlier: bubblewrap, network open</li>
+  <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130"><code>agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130</code></a>: 2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</li>
 </ul>
 </section>
 

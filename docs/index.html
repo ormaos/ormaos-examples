@@ -1608,6 +1608,88 @@ details.one pre {
   font-weight: 500;
 }
 
+/* Three situations from the benchmark: one box each. */
+.three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 24px 0;
+}
+
+@media (min-width: 60rem) {
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.situation {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.situation h3 {
+  margin-top: 0;
+}
+
+.situation h3 code {
+  font-size: 1em;
+}
+
+.situation p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.situation table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.situation th,
+.situation td {
+  padding: 6px 0 6px 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.situation thead th {
+  border-top: 0;
+  color: var(--text-dim);
+}
+
+.situation th:first-child,
+.situation td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.situation .more {
+  margin: 14px 0 0;
+}
+
+/* The FAQ: a question, a short answer, a link. */
+.faq {
+  margin-top: 8px;
+}
+
+.faq dt {
+  margin-top: 28px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.faq dd {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+}
+
 .scores {
   font-size: 20px;
   font-weight: 500;
@@ -3023,7 +3105,7 @@ io: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r2:i77]
 io: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 429 from carrier.py:37  [r2:i41]
 io: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]
-io: 9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r2:i4]
+io: 9x file write data/carrier.json from carrier.py:70  [r2:i8]
 ... 1 more lines of code repeated io: ormaos io r2
 logs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
@@ -3040,8 +3122,8 @@ code: git commit not read (the working directory is not inside a git repository)
 io: 137 events (file 81, sqlite 30, http 26)
 io: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]
 io: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]
-io: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r1:i4]
 io: 26x file write data/carrier.json from carrier.py:70  [r1:i8]
+io: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -&gt; 200 from carrier.py:37  [r1:i4]
 io: 26x sqlite &quot;INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)&quot; from quotes.py:65  [r1:i111]
 logs: 2 logging records (INFO 2), 2 dropped by the level
 not collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
@@ -3782,6 +3864,44 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 </tbody></table></div>
 <p>Graded against an oracle: a second execution of the job with counters, never the recording. Over the 3 runs of each arm on this job, the mean score was 0.12 with <code>none</code> and 1.00 with <code>ormaos</code>. The questions with the oracle's answers, the prompts, the other two arms and every run are on <a href="/benchmarks/cases/knows2-order-sync/">the page of this case</a>; the other jobs and the method, on <a href="/benchmarks/">the benchmarks</a>.</p>
 </section>
+<section class="band" id="situations" aria-labelledby="situations-title">
+<p class="kicker">From the same run</p>
+<h2 id="situations-title">Three situations from the benchmark</h2>
+<p>Static context is the folder: the code and what the execution left. Runtime context is a record of the execution itself: a raw trace, or an Ormaos recording. Three programs of the benchmark, each with the mean score of its runs and the median tokens and wall time of a run, from the run of 2026-11-28.</p>
+<div class="wide"><div class="three">
+<article class="situation" aria-labelledby="sit-order-sync">
+<h3 id="sit-order-sync"><code>order-sync</code></h3>
+<p>With static context, 21 of 24 answers were null; with an Ormaos recording, 0 of 24.</p>
+<table><thead><tr><th scope="col">Context</th><th scope="col">Score</th><th scope="col">Tokens</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><td>static context</td><td>0.12</td><td>87,868</td><td>44 s</td></tr>
+<tr><td>raw trace</td><td>1.00</td><td>159,131</td><td>56 s</td></tr>
+<tr><td>Ormaos</td><td>1.00</td><td>151,550</td><td>59 s</td></tr>
+</tbody></table>
+<p class="more"><a href="/benchmarks/cases/knows2-order-sync/">3 runs per arm, every answer</a></p>
+</article>
+<article class="situation" aria-labelledby="sit-data-pipeline">
+<h3 id="sit-data-pipeline"><code>data-pipeline</code></h3>
+<p>With an Ormaos recording the agent used 99% of the tokens it used with a raw trace; its mean score was 0.96, against 0.38.</p>
+<table><thead><tr><th scope="col">Context</th><th scope="col">Score</th><th scope="col">Tokens</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><td>static context</td><td>0.25</td><td>43,790</td><td>26 s</td></tr>
+<tr><td>raw trace</td><td>0.38</td><td>63,107</td><td>31 s</td></tr>
+<tr><td>Ormaos</td><td>0.96</td><td>62,475</td><td>27 s</td></tr>
+</tbody></table>
+<p class="more"><a href="/benchmarks/cases/knows2-data-pipeline/">3 runs per arm, every answer</a></p>
+</article>
+<article class="situation" aria-labelledby="sit-freight-quote">
+<h3 id="sit-freight-quote"><code>freight-quote</code></h3>
+<p>Every arm answered every question. With an Ormaos recording the agent used 50% of the tokens and 51% of the wall time it used with a raw trace.</p>
+<table><thead><tr><th scope="col">Context</th><th scope="col">Score</th><th scope="col">Tokens</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><td>static context</td><td>1.00</td><td>91,469</td><td>41 s</td></tr>
+<tr><td>raw trace</td><td>1.00</td><td>237,559</td><td>79 s</td></tr>
+<tr><td>Ormaos</td><td>1.00</td><td>117,866</td><td>41 s</td></tr>
+</tbody></table>
+<p class="more"><a href="/benchmarks/cases/knows2-freight-quote/">3 runs per arm, every answer</a></p>
+</article>
+</div></div>
+<p>Against static context, the agent with an Ormaos recording uses more tokens, because it reads the recording as well as the folder: a median of 91,495 per run against 45,984, over every program of the benchmark. <a href="/benchmarks/#cost">What changes, and what it costs</a>.</p>
+</section>
 <section class="band" id="install" aria-labelledby="install-title">
 <p class="kicker">Three commands</p>
 <h2 id="install-title">Try it on your machine</h2>
@@ -3816,6 +3936,7 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 <p class="kicker">The benchmark</p>
 <h2 id="measured-title">Measured</h2>
 <p>A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the folder the execution left, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.</p>
+<p>With claude-sonnet-5-5 on the same tasks (2026-11-29): 202 of 213 answers right with an Ormaos recording, for $1.76 over its 27 runs; claude-opus-5-5 with only the folder, above: 147 of 213, for $2.59 over its 27. <a href="/benchmarks/#model">The model or the context?</a></p>
 <div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th><th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>
 <tr><td><code>none</code></td><td>27</td><td>0.68</td><td>0.54 to 0.82</td><td>147</td><td>66</td><td>0</td></tr>
 <tr><td><code>raw</code></td><td>27</td><td>0.87</td><td>0.79 to 0.95</td><td>186</td><td>27</td><td>0</td></tr>
@@ -3824,6 +3945,20 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 </tbody></table></div>
 <p>These 95% intervals overlap: <code>none</code> and <code>raw</code>; <code>raw</code> and <code>ormaos</code>; <code>raw</code> and <code>ormaos-values</code>; <code>ormaos</code> and <code>ormaos-values</code>. Where two intervals overlap, these runs do not show that one of the two arms scores above the other. <code>raw</code> is a raw trace of the same execution, and <code>ormaos-values</code> a recording with values.</p>
 <p class="caption">From the knows2 run of 2026-11-28, controlled: container, network limited to the model host, 108 runs: <a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641"><code>agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641</code></a>. The method, every question and answer, what recording costs in time, and what these runs do not show are on <a href="/benchmarks/">the benchmarks</a>.</p>
+</section>
+<section class="band" id="faq" aria-labelledby="faq-title">
+<p class="kicker">Measured or declared</p>
+<h2 id="faq-title">Will it work on my code?</h2>
+<dl class="faq">
+<div><dt>How much slower does my program run while it is recorded?</dt><dd>Measured on two workloads, on one machine, at commit <a href="https://github.com/ormaos/ormaos-python/commit/0881a3df9b5a1dfc16dbc220704274dcf04e8e66"><code>0881a3d</code></a> of ormaos-python, 20 runs each: the whole command took x31.76 the time on a CPU workload (150,000 calls of small pure-Python functions, no I/O) and x7.57 on an I/O workload (a SQLite file (2,000 inserts in 20 transactions, 200 queries) and 200 small files written and read back). The CPU workload is the worst case: the cost grows with the number of calls. A program that spends its time in I/O or inside libraries makes fewer calls of its own code. <a href="/benchmarks/overhead/">Every row</a> · <a href="https://docs.ormaos.com/python/concepts/overhead/">Overhead</a></dd></div>
+<div><dt>How big is a recording?</dt><dd>The recordings of the 9 executions of the benchmark take from 13.5 kB to 516 kB on disk; a raw trace of the same executions, from 710 kB to 159 MB. At most 200,000 calls, 50,000 exceptions, 200,000 lines, 100,000 I/O events and 50,000 logging records are kept per process (<code>ORMAOS_MAX_CALLS</code>, <code>ORMAOS_MAX_EXCEPTIONS</code>, <code>ORMAOS_MAX_LINES</code>, <code>ORMAOS_MAX_IO</code>, <code>ORMAOS_MAX_LOGS</code>). <a href="https://docs.ormaos.com/python/reference/limits/">Limits</a></dd></div>
+<div><dt>What leaves my machine?</dt><dd>Nothing. From the README: "the recording is JSON lines in <code>.ormaos/</code>, with shapes and not values. No AI, no network, no telemetry; only the Python standard library." <a href="https://docs.ormaos.com/python/concepts/privacy/">Privacy</a></dd></div>
+<div><dt>Are the values of my data recorded?</dt><dd>Never by default: shapes, such as <code>list[36 parse.Order]</code>, and names. Without this option no value is recorded, and nothing turns it on by itself: not an environment of the project, not <code>--only</code>. With <code>--values</code>, that one recording also holds arguments, results and exception messages, cut, and with what is likely a secret written as <code>***</code>; masking is by name and form: it can leave a secret. <a href="https://docs.ormaos.com/python/concepts/shapes-and-values/">Shapes and values</a></dd></div>
+<div><dt>Does it follow threads, subprocesses and async code?</dt><dd>Every call, exception, I/O event and logging record says which process, which thread and, inside asyncio, which task it ran in. Python child processes are in the same recording. <a href="https://docs.ormaos.com/python/concepts/subprocesses/">Subprocesses</a></dd></div>
+<div><dt>Can I run it in production?</dt><dd>Not yet. No run in production has been measured: the overhead above is of two small workloads. Web servers that start worker processes (uvicorn, gunicorn) are not in the compatibility matrix. <a href="https://docs.ormaos.com/not-yet/">Not yet</a></dd></div>
+<div><dt>Does it need root access?</dt><dd>No. It is a Python package in the environment of your program (Python 3.12 or newer) and it records from inside the Python process, with <code>sys.monitoring</code> and audit hooks. <a href="https://docs.ormaos.com/python/install/">Install</a></dd></div>
+<div><dt>Where will it not work?</dt><dd>Other languages: it records Python programs. C code inside libraries: calls inside the standard library and installed packages are not recorded, so what a library does in compiled code is seen only at the call of your code that asked for it. A file that is iterated (<code>for line in f</code>, <code>csv.reader(f)</code>) or written by <code>print(..., file=f)</code> is read or written inside C code, so only its <code>open</code> is seen. Windows and macOS: tested on Linux only. What a run could not record is listed in the recording. <a href="https://docs.ormaos.com/python/concepts/not-collected/">Not collected</a></dd></div>
+</dl>
 </section>
 <section class="band" id="not-yet" aria-labelledby="not-yet-title">
 <h2 id="not-yet-title">Not yet</h2>

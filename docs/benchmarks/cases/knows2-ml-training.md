@@ -10,6 +10,7 @@ Mean score, per results folder and agent; no number here adds up two of them:
 
 - 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 - 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
+- 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 
 ## What happened
 
@@ -659,6 +660,300 @@ Its answers
 | q7 | right | `0.0` |
 | q8 | right | `38` |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+#### `none`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-none-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 4 tool calls, 43,559 tokens, 17 s
+
+Commands, in order (4):
+
+1. ```text
+   cd /srv/ml-training; ls -la; cat questions.json
+   ```
+2. ```text
+   cd /srv/ml-training; cat README.md train.py requirements.txt
+   ```
+3. ```text
+   cd /srv/ml-training; cat > /tmp/a.py <<'E'
+   import sys; sys.path.insert(0,'/srv/ml-training')
+   import train, torch
+   from torch import nn
+   f,m=train.make_data()
+   print("weekend",f[:,3].sum().item())
+   torch.manual_seed(0)
+   model=nn.Sequential(nn.Linear(4,16),nn.ReLU(),nn.Linear(16,1))
+   opt=torch.optim.Adam(model.parameters(),lr=0.05)
+   for i,(b,t) in enumerate(train.batches(f,m)):
+       l=train.loss_of(train.predict(model,train.standardize(b)),t)
+       fin=torch.isfinite(l).item()
+   ```
+
+   … 4 more lines of this command
+4. ```text
+   cd /srv/ml-training; echo '{"q1":38,"q2":2,"q3":[10,11],"q4":"weekend","q5":92,"q6":39,"q7":0.0,"q8":38}' > answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `38` |
+| q2 | right | `2` |
+| q3 | right | `[10, 11]` |
+| q4 | right | `"weekend"` |
+| q5 | right | `92` |
+| q6 | right | `39` |
+| q7 | right | `0.0` |
+| q8 | right | `38` |
+
+#### `raw`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-raw-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 4 tool calls, 46,164 tokens, 21 s
+
+Commands, in order (4):
+
+1. ```text
+   cd /srv/ml-training; ls -la; cat questions.json; ls -la result.json
+   ```
+2. ```text
+   cd /srv/ml-training; cat train.py README.md; python3 -c "
+   import json
+   d=json.load(open('result.json'));print(d.keys());e=d['traceEvents'];print(len(e));print(e[:3])"
+   ```
+3. ```text
+   cd /srv/ml-training; .venv/bin/python -c "
+   import train,torch
+   f,m=train.make_data()
+   print(f[:,3].sum())
+   torch.manual_seed(0)
+   model=torch.nn.Sequential(torch.nn.Linear(4,16),torch.nn.ReLU(),torch.nn.Linear(16,1))
+   opt=torch.optim.Adam(model.parameters(),lr=0.05)
+   var=0
+   for i,(b,t) in enumerate(train.batches(f,m)):
+       w=b[:,3]; 
+       if w.min()!=w.max(): var+=1
+       l=train.train_step(model,opt,b,t)
+   ```
+
+   … 9 more lines of this command
+4. ```text
+   cd /srv/ml-training; echo '{"q1":38,"q2":2,"q3":[10,11],"q4":"weekend","q5":92,"q6":39,"q7":0.0,"q8":38}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `38` |
+| q2 | right | `2` |
+| q3 | right | `[10, 11]` |
+| q4 | right | `"weekend"` |
+| q5 | right | `92` |
+| q6 | right | `39` |
+| q7 | right | `0.0` |
+| q8 | right | `38` |
+
+#### `ormaos`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 4 tool calls, 62,092 tokens, 18 s
+
+Commands, in order (4):
+
+1. ```text
+   cd /srv/ml-training; .venv/bin/ormaos guide; cat questions.json; ls -a
+   ```
+
+   Output, the first 15 of 178 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   cd /srv/ml-training; cat train.py; .venv/bin/ormaos show; .venv/bin/ormaos tree last --depth 2 | head -60
+   ```
+
+   Output, the 9 lines of 146 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-1.jsonl?plain=1#L5)):
+
+   ```text
+       """Distance, parcels, hour of the day and a weekend flag; minutes to deliver."""
+           weekend = 1.0 if rng.random() < 0.3 else 0.0
+           features.append([distance, parcels, hour, weekend])
+           minutes.append(4 * distance + 2 * parcels + 6 * weekend + rng.gauss(0, 3))
+   io: 10 events (file 10)
+   tensors: an array or a tensor was an argument or a result 400 times, 10 with NaN or inf: return of standardize at train.py:32  [r1:c56]
+   r1:c1 <module>() -> NoneType  train.py:1  1.96s  io 10  calls below: 1
+     r1:c2 main() -> NoneType  train.py:62  966.2ms  io 10  calls below: 43
+             minutes: shape 8, float32, cpu, nan 0, inf 0, min 11.9655, max 129.572
+   ```
+3. ```text
+   cd /srv/ml-training; .venv/bin/ormaos tree last --function train_step | grep -o 'train_step.*-> [A-Za-z]*' | awk '{print NR-1, $NF}' | grep None; .venv/bin/python -c "
+   import train
+   f,m=train.make_data()
+   w=f[:,3]
+   print(int(w.sum()))
+   for i in range(40):
+       s=set(w[i*8:i*8+8].tolist())
+       print(i,s)
+   " | awk 'NR==1||length($0)>0' | head -50
+   ```
+
+   Output, the first 15 of the 43 lines of 45 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-1.jsonl?plain=1#L7)):
+
+   ```text
+   10 NoneType
+   11 NoneType
+   92
+   0 {0.0, 1.0}
+   1 {0.0, 1.0}
+   2 {0.0, 1.0}
+   3 {0.0, 1.0}
+   4 {0.0, 1.0}
+   5 {0.0, 1.0}
+   6 {0.0, 1.0}
+   7 {0.0, 1.0}
+   8 {0.0, 1.0}
+   9 {0.0, 1.0}
+   10 {0.0}
+   11 {0.0}
+   ```
+4. ```text
+   cd /srv/ml-training; echo '{"q1":38,"q2":2,"q3":[10,11],"q4":"weekend","q5":92,"q6":39,"q7":0.0,"q8":38}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `38` |
+| q2 | right | `2` |
+| q3 | right | `[10, 11]` |
+| q4 | right | `"weekend"` |
+| q5 | right | `92` |
+| q6 | right | `39` |
+| q7 | right | `0.0` |
+| q8 | right | `38` |
+
+#### `ormaos-values`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 5 tool calls, 77,996 tokens, 19 s
+
+Commands, in order (5):
+
+1. ```text
+   cd /srv/ml-training; .venv/bin/ormaos guide; cat questions.json; ls -a
+   ```
+
+   Output, the first 15 of 178 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   cd /srv/ml-training; cat train.py; .venv/bin/ormaos show; .venv/bin/ormaos list
+   ```
+
+   Output, the 7 lines of 90 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl?plain=1#L5)):
+
+   ```text
+       """Distance, parcels, hour of the day and a weekend flag; minutes to deliver."""
+           weekend = 1.0 if rng.random() < 0.3 else 0.0
+           features.append([distance, parcels, hour, weekend])
+           minutes.append(4 * distance + 2 * parcels + 6 * weekend + rng.gauss(0, 3))
+   io: 10 events (file 10)
+   tensors: an array or a tensor was an argument or a result 400 times, 10 with NaN or inf: return of standardize at train.py:32  [r1:c56]
+   r1  2026-11-28 02:47:22  complete  exit 0  2.39s  1 process, 203 calls, 0 exceptions (0 swallowed), 10 io  .venv/bin/python train.py
+   ```
+3. ```text
+   cd /srv/ml-training; .venv/bin/ormaos tree r1 --function train_step --json | head -c 3000; .venv/bin/ormaos tree r1 --function apply_update --limit 100 | head -60
+   ```
+
+   Output, the 3 lines of 201 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl?plain=1#L7)):
+
+   ```text
+               "min": 0.0,
+               "min": 0.0,
+             "type": "torr1: 38 of the 203 calls match --function apply_update (38 apply_update; 0 raised)
+   ```
+4. ```text
+   cd /srv/ml-training; .venv/bin/ormaos tree r1 --function train_step --limit 100 --json | .venv/bin/python -I -c "
+   import json,sys
+   d=json.load(sys.stdin)
+   print([i for i,n in enumerate(d['nodes']) if n.get('ret',{}).get('value') is None], len(d['nodes']))
+   print([(i,n['ret'].get('value')) for i,n in enumerate(d['nodes']) if i>=38 or n.get('ret',{}).get('value') is None])
+   "
+   .venv/bin/python -I - <<'E'
+   import random
+   rng=random.Random(5);w=[]
+   for _ in range(320):
+       rng.uniform(1,30);rng.randint(1,12);rng.randint(8,20)
+       x=1.0 if rng.random()<0.3 else 0.0
+   ```
+
+   … 6 more lines of this command
+
+   Output, the 5 lines of 5 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl?plain=1#L9)):
+
+   ```text
+   [10, 11] 40
+   [(10, None), (11, None), (38, 253.39495849609375), (39, 379.22552490234375)]
+   92.0
+   [(10, 0.0), (11, 0.0)]
+   38
+   ```
+5. ```text
+   cd /srv/ml-training; echo '{"q1":38,"q2":2,"q3":[10,11],"q4":"weekend","q5":92,"q6":39,"q7":0.0,"q8":38}' > answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `38` |
+| q2 | right | `2` |
+| q3 | right | `[10, 11]` |
+| q4 | right | `"weekend"` |
+| q5 | right | `92` |
+| q6 | right | `39` |
+| q7 | right | `0.0` |
+| q8 | right | `38` |
+
 ## What Ormaos data answered
 
 Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its commands up to its last write of `answers.json`. A question counts for a verb when a run that ran the verb answered it (not null); a run that ran several verbs counts under each of them.
@@ -688,6 +983,19 @@ Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its c
 | q6 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, guide 3, list 2 | 3/3 | 3/3 |
 | q7 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, guide 3, list 2 | 3/3 | 3/3 |
 | q8 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, guide 3, list 2 | 3/3 | 3/3 |
+
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Question | `ormaos`: verbs (runs) | answered | right | `ormaos-values`: verbs (runs) | answered | right |
+|---|---|---|---|---|---|---|
+| q1 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q2 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q3 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q4 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q5 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q6 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q7 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
+| q8 | show 3, tree 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3 | 3/3 | 3/3 |
 
 ## Every run
 
@@ -727,8 +1035,26 @@ Every run of every arm, one table per results folder and agent.
 | `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, tree | 6 | 130,928 | 38 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/ml-training-ormaos-values-2.jsonl) |
 | `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, tree | 5 | 104,785 | 30 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/ml-training-ormaos-values-3.jsonl) |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Arm | Run | Score | Right | Null | Wrong | `ormaos` verbs before answers.json | Tool calls | Tokens | Wall time | Stream |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `none` | 1 | 1.00 | 8 | 0 | 0 | – | 4 | 43,559 | 17 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-none-1.jsonl) |
+| `none` | 2 | 1.00 | 8 | 0 | 0 | – | 4 | 42,712 | 17 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-none-2.jsonl) |
+| `none` | 3 | 1.00 | 8 | 0 | 0 | – | 4 | 42,128 | 16 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-none-3.jsonl) |
+| `raw` | 1 | 1.00 | 8 | 0 | 0 | – | 4 | 46,164 | 21 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-raw-1.jsonl) |
+| `raw` | 2 | 1.00 | 8 | 0 | 0 | – | 4 | 43,682 | 15 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-raw-2.jsonl) |
+| `raw` | 3 | 1.00 | 8 | 0 | 0 | – | 4 | 43,429 | 14 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-raw-3.jsonl) |
+| `ormaos` | 1 | 1.00 | 8 | 0 | 0 | guide, show, tree | 4 | 62,092 | 18 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-1.jsonl) |
+| `ormaos` | 2 | 1.00 | 8 | 0 | 0 | guide, show, list, tree | 4 | 52,787 | 15 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-2.jsonl) |
+| `ormaos` | 3 | 1.00 | 8 | 0 | 0 | guide, show, tree | 4 | 58,726 | 16 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-3.jsonl) |
+| `ormaos-values` | 1 | 1.00 | 8 | 0 | 0 | guide, show, list, tree | 5 | 77,996 | 19 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-1.jsonl) |
+| `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, show, list, tree | 5 | 69,353 | 18 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-2.jsonl) |
+| `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, show, list, tree | 5 | 71,139 | 18 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/ml-training-ormaos-values-3.jsonl) |
+
 ## The results files
 
 - The benchmark: [knows2](https://ormaos.com/benchmarks/knows2/#ml-training)
 - Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641): 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host
 - Results folder: [`agent-bench/knows2/results/20261127-165801`](https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801): 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open
+- Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130): 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host

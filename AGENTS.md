@@ -47,10 +47,24 @@ A static page that shows, without installing anything:
 - a first screen, at 1440 and at 390 pixels wide: a title with the number of orders the recorded run of order-sync skipped, the problem in three lines, three large numbers (the exceptions that run swallowed, the right answers of run 1 without and with the recording, the seconds the three install commands took), two buttons and the public sentence. `VIDEO` in the build is the address of the video; with one, a line that links to it is next to the buttons;
 - a terminal to try in the browser, one tab per demo job: it starts with `ormaos run -- python job.py` and its output, and every command of a `next:` line is a button that shows what that command printed. Above it, a suggested path of four of those commands, taken from the `next:` lines by the build;
 - run 1 of a coding agent on order-sync without and with the recording, from the results of the knows2 benchmark: the two scores, each command as its first 90 characters (whole when opened), the agent's own words;
+- three situations from the benchmark (order-sync, data-pipeline, freight-quote): the mean score, the median tokens and the median wall time with static context, a raw trace and an Ormaos recording, one sentence of numbers each, and the median tokens of the Ormaos arm against static context, with a link to the cost section of the benchmark pages;
 - how to try it, in three commands, with what they print;
-- the numbers of knows2, and what does not exist yet.
+- the numbers of knows2, and under the headline one line per other agent with a controlled run: its right answers and cost with a recording, next to the headline's agent with only the folder;
+- "Will it work on my code?": short answers, each measured (the overhead results, the sizes of the benchmark's recordings) or quoted from the README of ormaos-python at the pinned commit, with a link to the docs. The build fails when the README no longer has a sentence the page quotes;
+- what does not exist yet.
 
 `site/demo/build.py` writes `docs/index.html` and `docs/terminal.json` from `site/demo/page.html` (the style, the header, the footer and the scripts), from real runs of ormaos-python at the commit pinned in the build, and from the results files. Never edit the two files in `docs/` by hand, and never type an output: change the build or the template and run it again. CI runs it with `--check`. The benchmark pages take their style, header and footer from `docs/index.html`, so run `python3 site/benchmarks/build.py` after it.
+
+## The benchmark pages: `docs/benchmarks/`
+
+`site/benchmarks/build.py` writes them, with a Markdown copy of each, from the results files; its docstring lists the files. Never edit them by hand. CI runs it with `--check`.
+
+- Two words on every page: static context (the folder: the code and what the execution left) and runtime context (a raw trace, an Ormaos recording). The arms keep their names.
+- The overview has, from the controlled runs: one case as a table and what the agent with static context wrote; "What changes, and what it costs" (mean score against tokens per right answer, overall and per task, then a table); three questions answered yes, no or sometimes by a rule written on the page; the tasks in two groups by the score of the static-context arm; every null and wrong answer of the Ormaos arms with the agent's words; what an agent could have used besides the folder, and the control for each; the method as a diagram.
+- Every word that depends on a number (yes / no / sometimes, fewer / more, the group of a task) is computed from the results. Each chart is inline SVG followed by a table of the same numbers.
+- One results folder per agent and model, never added up: a new folder under `agent-bench/harness/results/knows2/` becomes one more point, column or row, with no change to the build.
+- The headline, the knows2 page and the demo page describe the most recent complete run of `HEADLINE_FOLDER` (in the build). With a second agent, the overview has "The model or the context?" right under the headline (mean score per arm of each agent with intervals, one agent's `ormaos` arm next to another's `none` arm, `ormaos` next to `raw` within each agent, the lines of each run's expectations that did not hold, and any run far from the others of its task and arm), and the knows2 page has one section per other agent, with its expectations verbatim and each line marked held or did not hold.
+- A results folder is committed as the harness wrote it, except `.git/` inside the `agent-change` work folders.
 
 ## The Worker in front of the pages: `deploy/ormaos-demo-proxy/`
 
