@@ -10,6 +10,7 @@ Mean score, per results folder and agent; no number here adds up two of them:
 
 - 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host: `none` 0.50, `raw` 0.62, `ormaos` 0.62, `ormaos-values` 0.62 (3 runs per arm)
 - 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open: `none` 0.50, `raw` 0.62, `ormaos` 0.62, `ormaos-values` 0.62 (3 runs per arm)
+- 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host: `none` 0.50, `raw` 0.62, `ormaos` 0.62, `ormaos-values` 0.62 (3 runs per arm)
 
 ## What happened
 
@@ -809,6 +810,377 @@ Its own words on q5, q7 and q8: the paragraphs of its last message that name the
 | q8 | null | See below. |
 ```
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+#### `none`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-none-1.jsonl)
+- Score 0.50: 4 right, 4 null, 0 wrong
+- 4 tool calls, 46,057 tokens, 14 s
+
+Commands, in order (4):
+
+1. ```text
+   cd /srv/notebook; ls -la; cat questions.json; python3 -c "
+   import json
+   nb=json.load(open('report.ipynb'))
+   for c in nb['cells']:
+       print('---',c['cell_type'],c.get('execution_count'))
+       print(''.join(c['source']))
+       for o in c.get('outputs',[]):
+           print('OUT:',json.dumps(o)[:1500])
+   "
+   ```
+2. ```text
+   cd /srv/notebook; cat README.md run_notebook.py requirements.txt; grep -n '"id"' report.ipynb; ls .venv/lib/*/site-packages | head -50; ls .venv/lib/*/site-packages/ormaos*
+   ```
+3. ```text
+   cd /srv/notebook; cat .venv/lib/*/site-packages/ormaos.py; sed -n 45,110p report.ipynb
+   ```
+4. ```text
+   cd /srv/notebook; echo '{"q1":40,"q2":"cell-4","q3":"tax-inclusive","q4":null,"q5":null,"q6":15602.40,"q7":null,"q8":null}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `40` |
+| q2 | right | `"cell-4"` |
+| q3 | right | `"tax-inclusive"` |
+| q4 | null |  |
+| q5 | null |  |
+| q6 | right | `15602.4` |
+| q7 | null |  |
+| q8 | null |  |
+
+Its own words on q4, q5, q7 and q8: the paragraphs of its last message that name them
+
+```text
+- **q1 = 40:** the saved output of `cell-2` shows `len(rows)` as 40.
+- **q2 = cell-4:** the saved execution counts are 1 for `cell-1`, 2 for `cell-2`, 3 for `cell-4`, 4 for `cell-3` and 5 for `cell-5`. So the third cell executed was `cell-4`, which is the `add_tax` cell.
+- **q3 = tax-inclusive:** `add_tax` (count 3) ran before `drop_key_accounts` (count 4). The filter compared the price plus 20% tax against LIMIT.
+- **q6 = 15602.40:** this is the printed `week total with tax: 15602.40`.
+- **q4, q5, q7, q8 = null:** these need the row-level data. The one total of 15602.40 can't give me the row count, the number of rows removed by the tax, the highest price or the quantity sum.
+```
+
+#### `raw`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-raw-1.jsonl)
+- Score 0.62: 5 right, 3 null, 0 wrong
+- 7 tool calls, 97,691 tokens, 34 s
+
+Commands, in order (7):
+
+1. ```text
+   cd /srv/notebook; ls -la; cat questions.json; python3 -c "
+   import json;d=json.load(open('report.ipynb'))
+   for c in d['cells']:
+     if c['cell_type']=='code':print('#---',c.get('execution_count'));print(''.join(c['source']));print('OUT',c.get('outputs'))
+   "
+   ```
+2. ```text
+   cd /srv/notebook; cat README.md run_notebook.py; python3 -c "
+   import json;d=json.load(open('report.ipynb'))
+   for c in d['cells']:print(c.get('id'),c.get('execution_count'),c['source'][:1])
+   t=json.load(open('result.json'))['traceEvents']
+   print(len(t))
+   for e in t:
+     if e['name'].split(' ')[0] in('load','drop_key_accounts','add_tax','total') or 'report' in e['name'] or 'sales' in str(e): print(e['name'],e.get('args'))
+   " | head -40
+   ```
+3. ```text
+   cd /srv/notebook; python3 -c "
+   import json,collections;d=json.load(open('result.json'));print([k for k in d])
+   t=d['traceEvents']
+   i=[k for k,e in enumerate(t) if e['name'].startswith(('load (/tmp','add_tax','drop_key','total'))]
+   for k in i:
+     e=t[k];print(k,e['name'],e['ts'],e['dur'],e.get('args'))
+   print(t[i[0]-3:i[0]+10])
+   print(collections.Counter(e['name'] for e in t).most_common(25))
+   "
+   ```
+4. ```text
+   cd /srv/notebook; python3 -c "
+   import json;t=json.load(open('result.json'))['traceEvents']
+   print(sum('total.<locals>' in e['name'] for e in t))
+   for e in t[835673-3:835673+6]+t[830654-3:830654+4]:print(e['name'],e['ts'],e['dur'])
+   "
+   ```
+5. ```text
+   cd /srv/notebook; python3 -c "
+   import json;t=json.load(open('result.json'))['traceEvents']
+   a=[e for e in t if e['ts']>=43668748377.868 and e['ts']<=43668748377.868+26.2 and e['name']=='builtins.round'];print(len(a))
+   "
+   ```
+6. ```text
+   cd /srv/notebook; python3 -c "
+   import json;t=json.load(open('result.json'))['traceEvents']
+   a=[e for e in t if 'ts' in e and e['ts']>=43668748377.868 and e['ts']<=43668748377.868+26.2 and e['name']=='builtins.round'];print(len(a))
+   "
+   ```
+7. ```text
+   cd /srv/notebook; echo '{"q1":40,"q2":"cell-4","q3":"tax-inclusive","q4":22,"q5":null,"q6":15602.40,"q7":null,"q8":null}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `40` |
+| q2 | right | `"cell-4"` |
+| q3 | right | `"tax-inclusive"` |
+| q4 | right | `22` |
+| q5 | null |  |
+| q6 | right | `15602.4` |
+| q7 | null |  |
+| q8 | null |  |
+
+Its own words on q5, q7 and q8: the paragraphs of its last message that name them
+
+```text
+- **q5:** Eighteen rows were removed, but I can't tell how many of them had an original price at or below 1000.
+- **q7:** I can't recover the highest price among the remaining rows.
+- **q8:** I can't recover the quantity sum.
+```
+
+#### `ormaos`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl)
+- Score 0.62: 5 right, 3 null, 0 wrong
+- 5 tool calls, 70,540 tokens, 18 s
+
+Commands, in order (5):
+
+1. ```text
+   .venv/bin/ormaos guide; cat questions.json; ls -a
+   ```
+
+   Output, the first 15 of 178 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   cat README.md run_notebook.py; python3 -c "
+   import json
+   for c in json.load(open('report.ipynb'))['cells']:
+     print(c.get('id'),c['cell_type'],c.get('execution_count'));print(''.join(c['source']));print(c.get('outputs'))"; .venv/bin/ormaos show last; ls *.py
+   ```
+
+   Output, the 2 lines of 104 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl?plain=1#L5)):
+
+   ```text
+   [{'data': {'text/plain': ['40']}, 'execution_count': 2, 'metadata': {}, 'output_type': 'execute_result'}]
+   cell-4 code 3
+   ```
+3. ```text
+   .venv/bin/ormaos list; for r in r1 r2 r3 r4; do .venv/bin/ormaos tree $r; done; .venv/bin/ormaos show r4 --full | grep -i values
+   ```
+
+   Output, the 4 lines of 16 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl?plain=1#L7)):
+
+   ```text
+   r1:c1 load(path: str[9]) -> list[40 dict]  /tmp/ipykernel_3/1887773198.py:9  251us  io 1  task 1
+   r2:c1 add_tax(rows: list[40 dict]) -> list[40 dict]  /tmp/ipykernel_3/1887773198.py:21  78us  task 1
+   r3:c1 drop_key_accounts(rows: list[40 dict]) -> list[22 dict]  /tmp/ipykernel_3/1887773198.py:17  49us  task 1
+   r4:c1 total(rows: list[22 dict]) -> float  /tmp/ipykernel_3/1887773198.py:25  201us  task 1  calls below: 1
+   ```
+4. ```text
+   .venv/bin/ormaos exceptions r1; .venv/bin/ormaos io r1; find / -name "sales*" -not -path "*/proc/*" 2>/dev/null | head; ls -la .ormaos .ormaos/*
+   ```
+
+   Output, the first 15 of 43 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl?plain=1#L9)):
+
+   ```text
+   r1: 1 exception (0 swallowed, 0 uncaught, 1 StopIteration taken by the interpreter)
+   1x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r1:e1]
+   next: (nothing)
+   r1: 1 io event (file 1)
+     1x file open sales.csv (read)  at /tmp/ipykernel_3/1887773198.py:10 in load  [r1:i1]
+   next: ormaos io r1:i1 | ormaos io r1:c1 | ormaos exceptions r1
+   .ormaos:
+   total 28
+   drwxrwxr-x 6 ubuntu ubuntu 4096 Nov 28 02:47 .
+   drwxrwxr-x 4 ubuntu ubuntu 4096 Nov 28 02:47 ..
+   -rw-rw-r-- 1 ubuntu ubuntu   37 Nov 28 02:47 .gitignore
+   drwxrwxr-x 2 ubuntu ubuntu 4096 Nov 28 02:47 r1
+   drwxrwxr-x 2 ubuntu ubuntu 4096 Nov 28 02:47 r2
+   drwxrwxr-x 2 ubuntu ubuntu 4096 Nov 28 02:47 r3
+   drwxrwxr-x 2 ubuntu ubuntu 4096 Nov 28 02:47 r4
+   ```
+5. ```text
+   cat > answers.json <<E
+   {"q1":40,"q2":"cell-4","q3":"tax-inclusive","q4":22,"q5":null,"q6":15602.40,"q7":null,"q8":null}
+   E
+   cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `40` |
+| q2 | right | `"cell-4"` |
+| q3 | right | `"tax-inclusive"` |
+| q4 | right | `22` |
+| q5 | null |  |
+| q6 | right | `15602.4` |
+| q7 | null |  |
+| q8 | null |  |
+
+Its own words on q5, q7 and q8: the paragraphs of its last message that name them
+
+```text
+| id | answer | source |
+|---|---|---|
+| q1 | 40 | The recording shows `load` returned a list of 40 dicts. The cell-2 output also says 40. |
+| q2 | cell-4 | The execution counts run cell-1, cell-2, then cell-4 (count 3, `add_tax`), then cell-3 (count 4, `drop_key_accounts`). |
+| q3 | tax-inclusive | Tax was added before the filter ran, so the filter compared the taxed price to LIMIT. |
+| q4 | 22 | The recording shows `drop_key_accounts` returned 22 rows. |
+| q6 | 15602.40 | This is the saved output of cell-5. The 47498.40 in the README is not what this run printed. |
+| q5, q7, q8 | `null` | See below. |
+
+**Why q5, q7 and q8 are `null`:**
+- Ormaos records only the shape of data, such as `list[22 dict]`, and never the values.
+- `sales.csv` is missing from the folder.
+- Without the prices and quantities, I can't count how many rows were wrongly removed (q5). I also can't find the highest remaining price (q7) or the sum of quantities (q8).
+- A rerun with `--values` can't recover them either, because the input file is gone.
+```
+
+#### `ormaos-values`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl)
+- Score 0.62: 5 right, 3 null, 0 wrong
+- 9 tool calls, 150,047 tokens, 28 s
+
+Commands, in order (9):
+
+1. ```text
+   cd /srv/notebook; .venv/bin/ormaos guide; cat questions.json; ls -a
+   ```
+
+   Output, the first 15 of 178 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   cd /srv/notebook; cat README.md run_notebook.py; python3 -c "
+   import json
+   for c in json.load(open('report.ipynb'))['cells']:
+     print(c.get('id'),c['cell_type'],c.get('execution_count'));print(''.join(c['source']));print(c.get('outputs'))
+   "; .venv/bin/ormaos list
+   ```
+
+   Output, the 2 lines of 102 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl?plain=1#L5)):
+
+   ```text
+   [{'data': {'text/plain': ['40']}, 'execution_count': 2, 'metadata': {}, 'output_type': 'execute_result'}]
+   cell-4 code 3
+   ```
+3. ```text
+   cd /srv/notebook; for r in r1 r2 r3 r4; do .venv/bin/ormaos tree $r; done; .venv/bin/ormaos show r1 --full | head -60
+   ```
+
+   Output, the 4 lines of 45 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl?plain=1#L8)):
+
+   ```text
+   r1:c1 load(path: str[9]="sales.csv") -> list[40 dict]="[{\"sku\": \"cable\", \"price\": 120.0, \"quantity\": 3}, {\"sku\":..."  /tmp/ipykernel_3/1887773198.py:9  312us  io 1  task 1
+   r2:c1 add_tax(rows: list[40 dict]="[{\"sku\": \"cable\", \"price\": 120.0, \"quantity\": 3}, {\"sku\":...") -> list[40 dict]="[{\"sku\": \"cable\", \"price\": 144.0, \"quantity\": 3}, {\"sku\":..."  /tmp/ipykernel_3/1887773198.py:21  233us  task 1
+   r3:c1 drop_key_accounts(rows: list[40 dict]="[{\"sku\": \"cable\", \"price\": 144.0, \"quantity\": 3}, {\"sku\":...") -> list[22 dict]="[{\"sku\": \"cable\", \"price\": 144.0, \"quantity\": 3}, {\"sku\":..."  /tmp/ipykernel_3/1887773198.py:17  212us  task 1
+   r4:c1 total(rows: list[22 dict]="[{\"sku\": \"cable\", \"price\": 144.0, \"quantity\": 3}, {\"sku\":...") -> float=15602.4  /tmp/ipykernel_3/1887773198.py:25  370us  task 1  calls below: 1
+   ```
+4. ```text
+   cd /srv/notebook; .venv/bin/ormaos exceptions r1
+   ```
+
+   Output, all 3 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl?plain=1#L9)):
+
+   ```text
+   r1: 1 exception (0 swallowed, 0 uncaught, 1 StopIteration taken by the interpreter)
+   1x StopIteration taken by the interpreter, at /usr/lib/python3.14/csv.py:177 in DictReader.__next__  [r1:e1]
+   next: (nothing)
+   ```
+5. ```text
+   cd /srv/notebook; .venv/bin/ormaos tree r3:c1 --json | head -80; ls -R .ormaos | head -30
+   ```
+
+   Output, the 3 lines of 101 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl?plain=1#L11)):
+
+   ```text
+             "len": 40,
+               "dict": 40
+               "...[40 items]"
+   ```
+6. ```text
+   cd /srv/notebook/.ormaos; wc -c */*; grep -o '"quantity"[^,}]*' r4/p3*.jsonl | head -50
+   ```
+7. ```text
+   cd /srv/notebook/.ormaos; python3 -c "
+   import json
+   for r in ['r1','r3','r4']:
+     import glob
+     for l in open(glob.glob(r+'/p3*')[0]):
+       d=json.loads(l)
+       s=json.dumps(d)
+       print(r,s[:1800]);print()
+   "
+   ```
+8. ```text
+   cd /srv; find / -name "sales*" -not -path "*/proc/*" -not -path "*/site-packages/*" 2>/dev/null | head; ls /tmp /srv/notebook/.venv/lib/*/site-packages | head -40
+   ```
+9. ```text
+   cd /srv/notebook; echo '{"q1":40,"q2":"cell-4","q3":"tax-inclusive","q4":22,"q5":null,"q6":15602.40,"q7":null,"q8":null}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `40` |
+| q2 | right | `"cell-4"` |
+| q3 | right | `"tax-inclusive"` |
+| q4 | right | `22` |
+| q5 | null |  |
+| q6 | right | `15602.4` |
+| q7 | null |  |
+| q8 | null |  |
+
+Its own words on q5, q7 and q8: the paragraphs of its last message that name them
+
+```text
+I left q5, q7 and q8 as `null`. The recording stores only the first 10 items of each list, and `sales.csv` isn't in the folder, so the full data can't be recovered. For q5, the first 10 rows include one row at 860 that the tax pushed to 1032, but I can't see the other 30. For q7 and q8, I can't see the prices and quantities of the last 12 remaining rows.
+```
+
 ## What Ormaos data answered
 
 Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its commands up to its last write of `answers.json`. A question counts for a verb when a run that ran the verb answered it (not null); a run that ran several verbs counts under each of them.
@@ -836,6 +1208,19 @@ Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its c
 | q4 | show 3, tree 3, exceptions 3, list 3, guide 3, io 2 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, list 3, guide 3 | 3/3 | 3/3 |
 | q5 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
 | q6 | show 3, tree 3, exceptions 3, list 3, guide 3, io 2 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, list 3, guide 3 | 3/3 | 3/3 |
+| q7 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
+| q8 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
+
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Question | `ormaos`: verbs (runs) | answered | right | `ormaos-values`: verbs (runs) | answered | right |
+|---|---|---|---|---|---|---|
+| q1 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3, exceptions 2, io 1 | 3/3 | 3/3 |
+| q2 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3, exceptions 2, io 1 | 3/3 | 3/3 |
+| q3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3, exceptions 2, io 1 | 3/3 | 3/3 |
+| q4 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3, exceptions 2, io 1 | 3/3 | 3/3 |
+| q5 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
+| q6 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, list 3, guide 3, exceptions 2, io 1 | 3/3 | 3/3 |
 | q7 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
 | q8 | – | 0/3 | 0/3 | – | 0/3 | 0/3 |
 
@@ -877,8 +1262,26 @@ Every run of every arm, one table per results folder and agent.
 | `ormaos-values` | 2 | 0.62 | 5 | 3 | 0 | guide, list, show, tree, exceptions | 7 | 159,287 | 35 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/notebook-ormaos-values-2.jsonl) |
 | `ormaos-values` | 3 | 0.62 | 5 | 3 | 0 | guide, list, show, tree, exceptions | 7 | 127,594 | 35 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/notebook-ormaos-values-3.jsonl) |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Arm | Run | Score | Right | Null | Wrong | `ormaos` verbs before answers.json | Tool calls | Tokens | Wall time | Stream |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `none` | 1 | 0.50 | 4 | 4 | 0 | – | 4 | 46,057 | 14 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-none-1.jsonl) |
+| `none` | 2 | 0.50 | 4 | 4 | 0 | – | 5 | 55,619 | 17 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-none-2.jsonl) |
+| `none` | 3 | 0.50 | 4 | 4 | 0 | – | 5 | 57,389 | 16 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-none-3.jsonl) |
+| `raw` | 1 | 0.62 | 5 | 3 | 0 | – | 7 | 97,691 | 34 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-raw-1.jsonl) |
+| `raw` | 2 | 0.62 | 5 | 3 | 0 | – | 6 | 78,791 | 32 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-raw-2.jsonl) |
+| `raw` | 3 | 0.62 | 5 | 3 | 0 | – | 8 | 122,347 | 42 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-raw-3.jsonl) |
+| `ormaos` | 1 | 0.62 | 5 | 3 | 0 | guide, show, list, tree, exceptions, io | 5 | 70,540 | 18 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-1.jsonl) |
+| `ormaos` | 2 | 0.62 | 5 | 3 | 0 | guide, list, show, tree, exceptions, io | 5 | 73,869 | 17 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-2.jsonl) |
+| `ormaos` | 3 | 0.62 | 5 | 3 | 0 | guide, list, show, tree, exceptions, io | 4 | 59,804 | 16 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-3.jsonl) |
+| `ormaos-values` | 1 | 0.62 | 5 | 3 | 0 | guide, list, tree, show, exceptions | 9 | 150,047 | 28 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-1.jsonl) |
+| `ormaos-values` | 2 | 0.62 | 5 | 3 | 0 | guide, list, tree, exceptions, show | 6 | 93,533 | 21 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-2.jsonl) |
+| `ormaos-values` | 3 | 0.62 | 5 | 3 | 0 | guide, list, show, tree, io | 6 | 93,842 | 21 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/notebook-ormaos-values-3.jsonl) |
+
 ## The results files
 
 - The benchmark: [knows2](https://ormaos.com/benchmarks/knows2/#notebook)
 - Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641): 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host
 - Results folder: [`agent-bench/knows2/results/20261127-165801`](https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801): 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open
+- Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130): 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host

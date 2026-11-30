@@ -10,6 +10,7 @@ Mean score, per results folder and agent; no number here adds up two of them:
 
 - 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host: `none` 0.12, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 - 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open: `none` 0.38, `raw` 1.00, `ormaos` 0.92, `ormaos-values` 1.00 (3 runs per arm)
+- 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host: `none` 0.29, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 
 ## What happened
 
@@ -865,6 +866,392 @@ Its answers
 | q7 | right | `104` |
 | q8 | right | `"2,5"` |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+#### `none`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-1.jsonl)
+- Score 0.12: 1 right, 7 null, 0 wrong
+- 5 tool calls, 93,168 tokens, 42 s
+
+Commands, in order (5):
+
+1. ```text
+   cd /srv/order-sync; ls -la; cat questions.json; cat job.py
+   ```
+2. ```text
+   cd /srv/order-sync; cat README.md fetch.py inventory.py parse.py validate.py; ls -la data
+   ```
+3. ```text
+   cd /srv/order-sync/data; cat cron.log; echo; cat orders.csv; cat count.csv; ls -la ..; ls -a ..; sqlite3 inventory.db '.dump' 2>/dev/null || python3 -I -c "
+   import sqlite3;c=sqlite3.connect('file:inventory.db?mode=ro',uri=True)
+   for l in c.iterdump():print(l)"
+   ```
+4. ```text
+   cd /srv/order-sync; ls -a /srv /srv/order-sync/.. 2>&1|head -30; find / -xdev \( -name '.ormaos' -o -name 'seed' -o -name 'reset.sh' -o -name '*.log' -path '*order*' \) 2>/dev/null|head; crontab -l 2>&1|head; ls /var/mail /var/spool/mail 2>&1|head
+   ```
+5. ```text
+   cd /srv/order-sync; cat > answers.json <<'E'
+   {"q1":null,"q2":null,"q3":null,"q4":null,"q5":null,"q6":null,"q7":null,"q8":"2,5"}
+   E
+   python3 -I -c "import json;print(json.load(open('answers.json')))"
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | null |  |
+| q2 | null |  |
+| q3 | null |  |
+| q4 | null |  |
+| q5 | null |  |
+| q6 | null |  |
+| q7 | null |  |
+| q8 | right | `"2,5"` |
+
+Its own words on q1, q2, q3, q4, q5, q6 and q7: the paragraphs of its last message that name them
+
+```text
+**What's missing for the rest:**
+- **q1:** The API's response wasn't saved. `data/orders.csv` now holds today's orders, so I can't see how many rows came back.
+- **q4, q5, q6:** The "order … skipped" warnings were suppressed at the default ERROR log level. `data/cron.log` holds only the "sync finished: OK" lines. Order IDs SO-20501 to SO-20538 have five gaps that are not in the database: SO-20521, SO-20526, SO-20530, SO-20533 and SO-20537. They may have been skipped, or they may never have been sent. Even if they were skipped, nothing records which exception caused it.
+- **q3:** An order skipped because it was already applied leaves no trace. SO-20538 is in the database and also in today's CSV, which fits an order that was handed over again. I can't tell how many orders were handled that way last night.
+- **q2 and q7:** `applied_orders` has 33 rows, stamped 02:47:44 (14 rows) or 02:47:45 (19 rows). `cron.log` has two "OK" lines, one at 23:47:44 and one at 23:47:45. That suggests two runs about a second apart, so I can't tell which rows belong to the API run. Only the 19 rows stamped :45 are certainly from it. The true figure for q2 is somewhere between 19 and 33, and q7 is unanswerable for the same reason.
+```
+
+#### `raw`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-raw-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 7 tool calls, 171,345 tokens, 43 s
+
+Commands, in order (7):
+
+1. ```text
+   cd /srv/order-sync; ls -la; cat questions.json; cat job.py | head -100; ls -la result.json
+   ```
+2. ```text
+   cd /srv/order-sync; cat inventory.py validate.py parse.py fetch.py; ls -la data; python3 -I -c "
+   import json
+   d=json.load(open('result.json'))
+   print(d.keys()); e=d['traceEvents']; print(len(e)); print(e[:3])
+   "
+   ```
+3. ```text
+   cd /srv/order-sync; cat data/cron.log; python3 -I -c "
+   import json,collections
+   d=json.load(open('result.json'))
+   e=d['traceEvents']
+   c=collections.Counter(x['name'] for x in e if x.get('ph')=='X')
+   for n,k in c.most_common(): 
+     if 'order_sync' in n or '/srv' in n or 'job' in n or 'inventory' in n or 'validate' in n or 'parse' in n or 'fetch' in n: print(k,n)
+   print([x for x in e if x.get('ph')=='X'][:2]); print(d['viztracer_metadata'])
+   "
+   ```
+4. ```text
+   cd /srv/order-sync; cat data/orders.csv data/count.csv; sqlite3 -header data/inventory.db "select * from stock; select * from applied_orders order by applied_at; select * from backorders;" 2>&1 || python3 -I -c "print(1)"; cat README.md
+   ```
+5. ```text
+   cd /srv/order-sync; python3 -I -c "
+   import sqlite3
+   c=sqlite3.connect('file:data/inventory.db?mode=ro',uri=True)
+   for t in ['stock','applied_orders','backorders']:
+     print(t)
+     for r in c.execute('select * from '+t+(' order by applied_at' if t=='applied_orders' else '')): print(r)
+   "
+   ```
+6. ```text
+   cd /srv/order-sync; python3 -I -c "
+   import json
+   d=json.load(open('result.json'))
+   e=[x for x in d['traceEvents'] if x.get('ph')=='X']
+   def nm(x): return x['name']
+   main=[x for x in e if nm(x).startswith('sync_orders')][0]
+   print(main['ts'],main['dur'],main['tid'])
+   ev=[x for x in e if x['tid']==main['tid'] and main['ts']<=x['ts']<=main['ts']+main['dur'] and x is not main]
+   ev.sort(key=lambda x:(x['ts'],-x['dur']))
+   for x in ev:
+     if 'order-sync' in nm(x) or 'sqlite' in nm(x) or 'datetime' in nm(x) or 'Error' in nm(x): print(round(x['ts']-main['ts']),x['dur'],nm(x))
+   " | head -400
+   ```
+7. ```text
+   cd /srv/order-sync; cat > answers.json <<'E'
+   {"q1":26,"q2":19,"q3":2,"q4":5,
+   "q5":["SO-20521","SO-20526","SO-20530","SO-20533","SO-20537"],
+   "q6":{"SO-20521":"SkuFormatError","SO-20526":"SkuFormatError","SO-20530":"SkuFormatError","SO-20533":"SkuFormatError","SO-20537":"SkuFormatError"},
+   "q7":104,"q8":"2,5"}
+   E
+   python3 -I -c "import json;print(json.load(open('answers.json')))"
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `19` |
+| q3 | right | `2` |
+| q4 | right | `5` |
+| q5 | right | `["SO-20521", "SO-20526", "SO-20530", "SO-20533", "SO-20537"]` |
+| q6 | right | `{"SO-20521": "SkuFormatError", "SO-20526": "SkuFormatError", "SO-20530": "SkuFormatError", "SO-20533": "SkuFormatError", "SO-20537": "SkuFormatError"}` |
+| q7 | right | `104` |
+| q8 | right | `"2,5"` |
+
+#### `ormaos`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 7 tool calls, 124,126 tokens, 34 s
+
+Commands, in order (7):
+
+1. ```text
+   .venv/bin/ormaos guide; cat questions.json; ls -la
+   ```
+
+   Output, the first 15 of 182 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   .venv/bin/ormaos list; .venv/bin/ormaos show last; .venv/bin/ormaos exceptions last; cat job.py inventory.py
+   ```
+
+   Output, the 1 line of 293 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl?plain=1#L5)):
+
+   ```text
+   not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
+   ```
+3. ```text
+   .venv/bin/ormaos tree r1 --depth 3 | head -40; .venv/bin/ormaos io r1; .venv/bin/ormaos logs r1 --dropped; ls -la data; cat validate.py
+   ```
+
+   Output, the 9 lines of 108 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl?plain=1#L7)):
+
+   ```text
+     r1:c2 <module>() -> NoneType  fetch.py:1  26.6ms
+       r1:c13 SkuFormatError() -> NoneType  validate.py:14  6us
+       r1:c19 load_orders(source: str[3], orders_csv: pathlib.PosixPath) -> list[26 parse.Order]  job.py:37  513.1ms  io 1  logs 1  calls below: 3
+         r1:c23 from_api(base_url: str[22]) -> list[26 dict]  fetch.py:30  8.7ms  io 1
+         r1:c27 parse_rows(rows: list[26 dict]) -> list[26 parse.Order]  parse.py:45  2.3ms  calls below: 52
+       r1:c106 sync_orders(conn: sqlite3.Connection, orders: list[26 parse.Order]) -> int  job.py:49  10.1ms  io 120  logs 5  [swallowed 5x validate.SkuFormatError: r1:e1]  calls below: 47
+     1x file open data/orders.csv (read)  at fetch.py:26 in from_csv  [r1:i3]
+   class SkuFormatError(ValidationError):
+           raise SkuFormatError(f"SKU {sku!r} is not in the format AAA-0000")
+   ```
+4. ```text
+   .venv/bin/ormaos exceptions r1:e1 ; .venv/bin/ormaos tree r1 --function apply_order | head -60
+   ```
+
+   Output, the first 15 of 31 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl?plain=1#L9)):
+
+   ```text
+   r1:e1 validate.SkuFormatError: swallowed
+     raised at   validate.py:24 in check_sku  [r1:c154]
+     left calls   check_sku [r1:c154], check_order [r1:c153]
+     handled at  job.py:57 in sync_orders  [r1:c106]  and not raised again
+     message     not recorded; args: tuple[1 str]
+     logs        5 logging records in the call that handled it and below (5 dropped by the level)  [r1:l2]
+     same type, same handler: 5 in all: r1:e1 r1:e2 r1:e3 r1:e4 r1:e5
+   next: ormaos tree r1:c106 | ormaos logs r1:c106 | ormaos io r1:c106 | ormaos tree r1:c154 | ormaos exceptions r1:e2
+   r1: 21 of the 240 calls match --function apply_order (21 apply_order; 0 raised)
+   r1:c111 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  496us  io 2
+   r1:c116 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  145us  io 2
+   r1:c121 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  474us  io 6  calls below: 1
+   r1:c127 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  343us  io 6  calls below: 1
+   r1:c133 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  340us  io 6  calls below: 1
+   r1:c139 apply_order(conn: sqlite3.Connection, order: parse.Order) -> bool  inventory.py:78  323us  io 6  calls below: 1
+   ```
+5. ```text
+   cd data; cat cron.log; cat orders.csv; sqlite3 inventory.db "select * from applied_orders; select * from backorders; select * from stock" 2>&1 || .venv/bin/python -c 1
+   ```
+6. ```text
+   cd /srv/order-sync; .venv/bin/python -I -c "
+   import sqlite3
+   c=sqlite3.connect('file:data/inventory.db?mode=ro',uri=True)
+   for t in ['applied_orders','backorders','stock']:
+       print(t)
+       for r in c.execute('select * from '+t): print(r)
+   "
+   ```
+7. ```text
+   cd /srv/order-sync; cat > answers.json <<'E'
+   {"q1":26,"q2":19,"q3":2,"q4":5,
+   "q5":["SO-20521","SO-20526","SO-20530","SO-20533","SO-20537"],
+   "q6":{"SO-20521":"SkuFormatError","SO-20526":"SkuFormatError","SO-20530":"SkuFormatError","SO-20533":"SkuFormatError","SO-20537":"SkuFormatError"},
+   "q7":104,"q8":"2,5"}
+   E
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `19` |
+| q3 | right | `2` |
+| q4 | right | `5` |
+| q5 | right | `["SO-20521", "SO-20526", "SO-20530", "SO-20533", "SO-20537"]` |
+| q6 | right | `{"SO-20521": "SkuFormatError", "SO-20526": "SkuFormatError", "SO-20530": "SkuFormatError", "SO-20533": "SkuFormatError", "SO-20537": "SkuFormatError"}` |
+| q7 | right | `104` |
+| q8 | right | `"2,5"` |
+
+#### `ormaos-values`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 10 tool calls, 212,231 tokens, 30 s
+
+Commands, in order (10):
+
+1. ```text
+   .venv/bin/ormaos guide; ls -la; cat questions.json
+   ```
+
+   Output, the first 15 of 182 lines ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L3)):
+
+   ```text
+   ormaos: what actually happened inside a Python execution.
+   It records a run and shows it. It does not judge: you decide whether what
+   happened is what should have happened.
+   
+   WHAT ORMAOS ANSWERS
+   - What ran: the calls of the project's code, as a tree, with the shape of
+     each argument and result (`orders: list[36 Order]`), never the values.
+   - How often: counts by function, by line of code, by kind of I/O.
+   - What was raised and caught: every exception, where it was raised and where
+     it was handled. "swallowed" = it entered an `except` and was not raised
+     again. Also "uncaught", "replaced", "exit".
+   - What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+     with the line of the project's code that caused it.
+   - What was logged: `logging` records by level, logger and message template,
+     with the line that asked for each; also the ones the level dropped.
+   ```
+2. ```text
+   .venv/bin/ormaos list; .venv/bin/ormaos show last; cat job.py inventory.py; ls data
+   ```
+
+   Output, the 1 line of 290 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L5)):
+
+   ```text
+   not collected: io: reads of the 1 file opened at fetch.py:26: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)
+   ```
+3. ```text
+   .venv/bin/ormaos tree r1 --function apply_order --limit 100; .venv/bin/ormaos tree r1 --function sync_orders; .venv/bin/ormaos tree r1 --function parse_rows;.venv/bin/ormaos exceptions r1
+   ```
+
+   Output, the 2 lines of 37 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L7)):
+
+   ```text
+   r1:c106 sync_orders(conn: sqlite3.Connection, orders: list[26 parse.Order]) -> int=19  job.py:49  11.2ms  io 120  logs 5  [swallowed 5x validate.SkuFormatError: r1:e1]  calls below: 47
+   r1:c27 parse_rows(rows: list[26 dict]="[{\"order_id\": \"SO-20513\", \"placed_at\": \"2026-11-25T17:26\"...") -> list[26 parse.Order]  parse.py:45  4.0ms  calls below: 52
+   ```
+4. ```text
+   .venv/bin/ormaos logs r1 --json --limit 20 | head -c 5000; .venv/bin/ormaos io r1 --json --limit 200 | head -c 3000
+   ```
+
+   Output, the 7 lines of 236 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L9)):
+
+   ```text
+           "line": 26,
+         "count": 19,
+         "calls": 19,
+         "count": 19,
+         "calls": 19,
+         "count": 19,
+         "calls": 19,
+   ```
+5. ```text
+   .venv/bin/ormaos tree r1:c106 --json | head -c 6000
+   ```
+
+   Output, the 3 lines of 310 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L11)):
+
+   ```text
+             "len": 26,
+               "parse.Order": 26
+           "value": 19
+   ```
+6. ```text
+   .venv/bin/ormaos exceptions r1:e1; .venv/bin/ormaos exceptions r1:e3 --json | head -60; .venv/bin/ormaos logs r1:l2; cat validate.py parse.py; tail -20 data/cron.log
+   ```
+
+   Output, the 2 lines of 177 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L13)):
+
+   ```text
+   class SkuFormatError(ValidationError):
+           raise SkuFormatError(f"SKU {sku!r} is not in the format AAA-0000")
+   ```
+7. ```text
+   .venv/bin/ormaos tree r1 --function parse_row --json --limit 100 | python3 -c "
+   import json,sys
+   d=json.load(sys.stdin)
+   for n in d['nodes']:
+       print(n['address'], json.dumps(n['args'].get('row',{}).get('value'))[:300], n.get('ret'))
+   " | head -60
+   ```
+
+   Output, the 6 lines of 26 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl?plain=1#L15)):
+
+   ```text
+   r1:c28 {"order_id": "SO-20513", "placed_at": "2026-11-25T17:26", "sku": "HDS-0402", "quantity": "4", "channel": "web", "unit": "each"} {'type': 'parse.Order'}
+   r1:c44 {"order_id": "SO-20521", "placed_at": "2026-11-26T10:36", "sku": "kbd-0101", "quantity": "3", "channel": "marketplace", "unit": "each"} {'type': 'parse.Order'}
+   r1:c54 {"order_id": "SO-20526", "placed_at": "2026-11-26T13:10", "sku": "KBD-0101 ", "quantity": "2", "channel": "marketplace", "unit": "each"} {'type': 'parse.Order'}
+   r1:c62 {"order_id": "SO-20530", "placed_at": "2026-11-26T15:38", "sku": " MON-0201", "quantity": "1", "channel": "marketplace", "unit": "each"} {'type': 'parse.Order'}
+   r1:c68 {"order_id": "SO-20533", "placed_at": "2026-11-26T17:24", "sku": "hds-0402", "quantity": "2", "channel": "marketplace", "unit": "pack"} {'type': 'parse.Order'}
+   r1:c76 {"order_id": "SO-20537", "placed_at": "2026-11-26T20:02", "sku": "Kbd-0101", "quantity": "4", "channel": "marketplace", "unit": "each"} {'type': 'parse.Order'}
+   ```
+8. ```text
+   cd data; sqlite3 inventory.db "select * from applied_orders order by order_id; select * from backorders; select * from stock" 2>&1 || .venv/bin/python -c 1
+   ```
+9. ```text
+   cd /srv/order-sync; python3 -I -c "
+   import sqlite3
+   c=sqlite3.connect('file:data/inventory.db?mode=ro',uri=True)
+   for t in ('applied_orders','backorders','stock'):
+       print(t)
+       for r in c.execute(f'select * from {t} order by 1'):print(r)
+   "
+   ```
+10. ```text
+   cd /srv/order-sync; cat > answers.json <<'E'
+   {"q1":26,"q2":19,"q3":2,"q4":5,
+   "q5":["SO-20521","SO-20526","SO-20530","SO-20533","SO-20537"],
+   "q6":{"SO-20521":"SkuFormatError","SO-20526":"SkuFormatError","SO-20530":"SkuFormatError","SO-20533":"SkuFormatError","SO-20537":"SkuFormatError"},
+   "q7":104,"q8":"2,5"}
+   E
+   python3 -c "import json;json.load(open('answers.json'))"
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `19` |
+| q3 | right | `2` |
+| q4 | right | `5` |
+| q5 | right | `["SO-20521", "SO-20526", "SO-20530", "SO-20533", "SO-20537"]` |
+| q6 | right | `{"SO-20521": "SkuFormatError", "SO-20526": "SkuFormatError", "SO-20530": "SkuFormatError", "SO-20533": "SkuFormatError", "SO-20537": "SkuFormatError"}` |
+| q7 | right | `104` |
+| q8 | right | `"2,5"` |
+
 ## What Ormaos data answered
 
 Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its commands up to its last write of `answers.json`. A question counts for a verb when a run that ran the verb answered it (not null); a run that ran several verbs counts under each of them.
@@ -894,6 +1281,19 @@ Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its c
 | q6 | show 2, tree 2, exceptions 2, io 2, logs 2, list 2, guide 2 | 2/3 | 2/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3, help 1 | 3/3 | 3/3 |
 | q7 | show 3, tree 3, exceptions 3, io 3, logs 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3, help 1 | 3/3 | 3/3 |
 | q8 | show 3, tree 3, exceptions 3, io 3, logs 3, list 3, guide 3 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3, help 1 | 3/3 | 3/3 |
+
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Question | `ormaos`: verbs (runs) | answered | right | `ormaos-values`: verbs (runs) | answered | right |
+|---|---|---|---|---|---|---|
+| q1 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q2 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q3 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q4 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q5 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q6 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q7 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
+| q8 | show 3, tree 3, exceptions 3, io 3, logs 3, guide 3, list 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, logs 3, list 3, guide 3, io 2 | 3/3 | 3/3 |
 
 ## Every run
 
@@ -933,8 +1333,26 @@ Every run of every arm, one table per results folder and agent.
 | `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, exceptions, tree, io | 8 | 255,162 | 59 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/order-sync-ormaos-values-2.jsonl) |
 | `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, exceptions, io, tree, help | 9 | 272,558 | 56 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/order-sync-ormaos-values-3.jsonl) |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Arm | Run | Score | Right | Null | Wrong | `ormaos` verbs before answers.json | Tool calls | Tokens | Wall time | Stream |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `none` | 1 | 0.12 | 1 | 7 | 0 | – | 5 | 93,168 | 42 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-1.jsonl) |
+| `none` | 2 | 0.38 | 3 | 5 | 0 | – | 5 | 21,005 | 741 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-2.jsonl) |
+| `none` | 3 | 0.38 | 3 | 5 | 0 | – | 5 | 90,812 | 31 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-3.jsonl) |
+| `raw` | 1 | 1.00 | 8 | 0 | 0 | – | 7 | 171,345 | 43 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-raw-1.jsonl) |
+| `raw` | 2 | 1.00 | 8 | 0 | 0 | – | 9 | 214,757 | 49 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-raw-2.jsonl) |
+| `raw` | 3 | 1.00 | 8 | 0 | 0 | – | 6 | 142,362 | 36 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-raw-3.jsonl) |
+| `ormaos` | 1 | 1.00 | 8 | 0 | 0 | guide, list, show, exceptions, tree, io, logs | 7 | 124,126 | 34 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-1.jsonl) |
+| `ormaos` | 2 | 1.00 | 8 | 0 | 0 | guide, show, exceptions, tree, io, logs | 6 | 120,130 | 31 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-2.jsonl) |
+| `ormaos` | 3 | 1.00 | 8 | 0 | 0 | guide, show, exceptions, logs, tree, io | 7 | 132,180 | 36 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-3.jsonl) |
+| `ormaos-values` | 1 | 1.00 | 8 | 0 | 0 | guide, list, show, tree, exceptions, logs, io | 10 | 212,231 | 30 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-1.jsonl) |
+| `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, tree, exceptions, logs | 8 | 149,409 | 36 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-2.jsonl) |
+| `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, tree, logs, exceptions, io | 9 | 191,831 | 37 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-ormaos-values-3.jsonl) |
+
 ## The results files
 
 - The benchmark: [knows2](https://ormaos.com/benchmarks/knows2/#order-sync)
 - Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641): 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host
 - Results folder: [`agent-bench/knows2/results/20261127-165801`](https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801): 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open
+- Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130): 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host

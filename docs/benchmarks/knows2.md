@@ -221,14 +221,14 @@ Each line, and whether it held. Where a line is a number it is computed from the
 
 ### The runs of knows2, side by side
 
-Each column is one results folder; nothing in the table adds two of them up. 2026-11-28: controlled: container, network limited to the model host, `claude-code / claude-opus-5-5`, 27 runs per arm; 2026-11-27: earlier: bubblewrap, network open, `claude-code / claude-opus-5-5`, 27 runs per arm.
+Each column is one results folder; nothing in the table adds two of them up. 2026-11-28: controlled: container, network limited to the model host, `claude-code / claude-opus-5-5`, 27 runs per arm; 2026-11-27: earlier: bubblewrap, network open, `claude-code / claude-opus-5-5`, 27 runs per arm; 2026-11-29: controlled: container, network limited to the model host, `claude-code / claude-sonnet-5-5`, 27 runs per arm.
 
-| Arm | 2026-11-28 · controlled: mean (95% interval) | right / null / wrong | 2026-11-27 · earlier: mean (95% interval) | right / null / wrong |
-|---|---|---|---|---|
-| `none` | 0.68 (0.54 to 0.82) | 147 / 66 / 0 | 0.71 (0.59 to 0.83) | 153 / 60 / 0 |
-| `raw` | 0.87 (0.79 to 0.95) | 186 / 27 / 0 | 0.87 (0.79 to 0.95) | 186 / 27 / 0 |
-| `ormaos` | 0.95 (0.90 to 0.99) | 202 / 10 / 1 | 0.93 (0.88 to 0.97) | 198 / 14 / 1 |
-| `ormaos-values` | 0.95 (0.90 to 0.99) | 202 / 11 / 0 | 0.95 (0.90 to 0.99) | 202 / 11 / 0 |
+| Arm | 2026-11-28 · controlled · claude-opus-5-5: mean (95% interval) | right / null / wrong | 2026-11-27 · earlier · claude-opus-5-5: mean (95% interval) | right / null / wrong | 2026-11-29 · controlled · claude-sonnet-5-5: mean (95% interval) | right / null / wrong |
+|---|---|---|---|---|---|---|
+| `none` | 0.68 (0.54 to 0.82) | 147 / 66 / 0 | 0.71 (0.59 to 0.83) | 153 / 60 / 0 | 0.70 (0.57 to 0.83) | 151 / 62 / 0 |
+| `raw` | 0.87 (0.79 to 0.95) | 186 / 27 / 0 | 0.87 (0.79 to 0.95) | 186 / 27 / 0 | 0.87 (0.79 to 0.95) | 186 / 27 / 0 |
+| `ormaos` | 0.95 (0.90 to 0.99) | 202 / 10 / 1 | 0.93 (0.88 to 0.97) | 198 / 14 / 1 | 0.95 (0.90 to 0.99) | 202 / 9 / 2 |
+| `ormaos-values` | 0.95 (0.90 to 0.99) | 202 / 11 / 0 | 0.95 (0.90 to 0.99) | 202 / 11 / 0 | 0.96 (0.90 to 1.00) | 204 / 9 / 0 |
 
 ### What the proxy refused during the batch
 
@@ -239,6 +239,69 @@ Every target the proxy refused, from the canary before the first run to the end 
 | `github.com:443` | 1 | 1 |
 | `http://example.com/` | 1 | 1 |
 | `raw.githubusercontent.com:443` | 1 | 1 |
+
+## The run with claude-sonnet-5-5
+
+The same tasks, questions, oracle and arms, run on 2026-11-29 in the environment "controlled: container, network limited to the model host" with `claude-code / claude-sonnet-5-5`: 108 runs, 27 per arm. Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130); its own report: [`report.md`](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/report.md). Every answer of every run is on the situation pages, in this agent's own table. Next to the other agent: [The model or the context?](https://ormaos.com/benchmarks/#model)
+
+| Arm | Runs | Mean score | 95% interval | Right | Null | Wrong | Median wall time | Median tokens | Cost of its runs | Cost per right answer |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `none` | 27 | 0.70 | 0.57 to 0.83 | 151 | 62 | 0 | 16 s | 44,480 | $1.25 | $0.008 |
+| `raw` | 27 | 0.87 | 0.79 to 0.95 | 186 | 27 | 0 | 20 s | 72,054 | $2.15 | $0.012 |
+| `ormaos` | 27 | 0.95 | 0.90 to 0.99 | 202 | 9 | 2 | 18 s | 70,540 | $1.76 | $0.009 |
+| `ormaos-values` | 27 | 0.96 | 0.90 to 1.00 | 204 | 9 | 0 | 21 s | 89,020 | $2.12 | $0.010 |
+
+### Mean score per task
+
+| Task | Questions | `none` | `raw` | `ormaos` | `ormaos-values` |
+|---|---:|---:|---:|---:|---:|
+| [web-backend](https://ormaos.com/benchmarks/cases/knows2-web-backend/) | 8 | 1.00 | 1.00 | 1.00 | 1.00 |
+| [data-pipeline](https://ormaos.com/benchmarks/cases/knows2-data-pipeline/) | 8 | 0.25 | 0.38 | 1.00 | 1.00 |
+| [notebook](https://ormaos.com/benchmarks/cases/knows2-notebook/) | 8 | 0.50 | 0.62 | 0.62 | 0.62 |
+| [ml-training](https://ormaos.com/benchmarks/cases/knows2-ml-training/) | 8 | 1.00 | 1.00 | 1.00 | 1.00 |
+| [rl-env](https://ormaos.com/benchmarks/cases/knows2-rl-env/) | 8 | 1.00 | 1.00 | 1.00 | 1.00 |
+| [ai-app](https://ormaos.com/benchmarks/cases/knows2-ai-app/) | 7 | 0.29 | 0.86 | 0.95 | 1.00 |
+| [agent-change](https://ormaos.com/benchmarks/cases/knows2-agent-change/) | 8 | 1.00 | 1.00 | 0.96 | 1.00 |
+| [order-sync](https://ormaos.com/benchmarks/cases/knows2-order-sync/) | 8 | 0.29 | 1.00 | 1.00 | 1.00 |
+| [freight-quote](https://ormaos.com/benchmarks/cases/knows2-freight-quote/) | 8 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+### What was expected before this run
+
+Written before the run: [`agent-bench/harness/expectations/knows2-sonnet.md`](https://github.com/ormaos/ormaos-examples/blob/71354dc6bf770890c89a0449df5f980859bdcae1/agent-bench/harness/expectations/knows2-sonnet.md), added in commit [`71354dc`](https://github.com/ormaos/ormaos-examples/commit/71354dc6bf770890c89a0449df5f980859bdcae1), sha256 `2e5919e4d82d2de60550d06dc8543aa910f5f4a52329e427738a0049ca91e792` when the run started (2026-11-29T20:41:34); the build stops if the file changed since. The results folder keeps a copy, [`expectations.md`](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/expectations.md). Verbatim:
+
+The expectations:
+
+```text
+# knows2, claude-sonnet-5-5, controlled environment, N=3
+
+Written by Claude (the assistant Levi works with), on 2026-11-29, before the run,
+from the controlled knows2 run with claude-opus-5-5 (2026-11-28):
+none 0.68, raw 0.87, ormaos 0.95, ormaos-values 0.95; wrong answers 0 / 0 / 1 / 0.
+
+- Order of the mean scores: none < raw <= ormaos <= ormaos-values.
+- Sonnet's none arm scores below Opus's none arm (0.68).
+- Sonnet's gain from none to ormaos is at least Opus's gain (+0.27).
+- Sonnet with an Ormaos recording scores at least Opus with nothing (0.68).
+- Wrong answers: at most 3 per arm.
+- Whatever the result, it is published as it is.
+```
+
+Each line, and whether it held. Where a line is a number it is computed from the results files; where it is not, it is quoted and not judged.
+
+| Expected | Held | From the results files |
+|---|---|---|
+| Order of the mean scores: none < raw <= ormaos <= ormaos-values. | held | `none` 0.703 < `raw` 0.873 <= `ormaos` 0.948 <= `ormaos-values` 0.958: the exact means over the runs of each arm, here to 3 decimals. These 95% intervals overlap: `none` and `raw`; `raw` and `ormaos`; `ormaos` and `ormaos-values`; the order holds for the means, and the intervals do not show it. |
+| Sonnet's none arm scores below Opus's none arm (0.68). | did not hold | `none`, the exact means to 3 decimals: claude-sonnet-5-5 0.703, claude-opus-5-5 0.685 (the line quotes 0.68). |
+| Sonnet's gain from none to ormaos is at least Opus's gain (+0.27). | did not hold | `ormaos` minus `none`, from the exact means, to 3 decimals: claude-sonnet-5-5 +0.245 (0.703 to 0.948), claude-opus-5-5 +0.265 (0.685 to 0.949; the line quotes +0.27, from the means to 2 decimals). |
+| Sonnet with an Ormaos recording scores at least Opus with nothing (0.68). | held | The exact means to 3 decimals: claude-sonnet-5-5 `ormaos` 0.948, claude-opus-5-5 `none` 0.685 (the line quotes 0.68). |
+| Wrong answers: at most 3 per arm. | held | Wrong answers: `none` 0, `raw` 0, `ormaos` 2, `ormaos-values` 0. |
+| Whatever the result, it is published as it is. | – | Not a number: quoted, not judged. |
+
+### A run far from the others
+
+A run whose wall time is more than 5 times that of every other run of its task and arm:
+
+- `order-sync`, `none`, run 2 took 741 s with 21,005 tokens; the other runs of that task and arm took 42 s and 31 s ([its stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/order-sync-none-2.jsonl)). The tokens and the wall time of an arm are given as the median of its runs, which one such run does not move; the median wall time of `none` is 16 s.
 
 ## For web backends
 
@@ -1681,12 +1744,13 @@ What the run's report lists as not controlled:
 
 ## The runs of knows2
 
-This page, and the headline and the charts of the [overview](https://ormaos.com/benchmarks/), describe the run of 2026-11-28: the most recent complete run made in the controlled environment when there is one, otherwise the first run. The situation pages show every run in the table, one results folder at a time; no number on these pages adds up the runs of two folders.
+This page, and the headline and the charts of the [overview](https://ormaos.com/benchmarks/), describe the run of 2026-11-28, the most recent complete run of `claude-code-claude-opus-5-5` in the controlled environment. A controlled run of another agent has its own section on this page and its own rows on the overview. The situation pages show every run in the table, one results folder at a time; no number on these pages adds up the runs of two folders.
 
 | Results folder | Environment | Agent | Date | Runs | Mean score per arm |  |
 |---|---|---|---|---|---|---|
 | [`agent-bench/knows2/results/20261127-165801`](https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801) | earlier: bubblewrap, network open | `claude-code / claude-opus-5-5` | 2026-11-27 | 108 | `none` 0.71, `raw` 0.87, `ormaos` 0.93, `ormaos-values` 0.95 |  |
 | [`agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641) | controlled: container, network limited to the model host | `claude-code / claude-opus-5-5` | 2026-11-28 | 108 | `none` 0.68, `raw` 0.87, `ormaos` 0.95, `ormaos-values` 0.95 | this page |
+| [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130) | controlled: container, network limited to the model host | `claude-code / claude-sonnet-5-5` | 2026-11-29 | 108 | `none` 0.70, `raw` 0.87, `ormaos` 0.95, `ormaos-values` 0.96 |  |
 
 - **controlled: container, network limited to the model host.** Made by [`agent-bench/harness`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness): every run in a new container, on a network whose only way out is a proxy that allows the model's host; a canary checks it before the first run.
 - **earlier: bubblewrap, network open.** Made by knows2's own runner: every run in bubblewrap, with the network of the machine.

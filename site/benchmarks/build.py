@@ -32,8 +32,12 @@ run.json), a planned run of a finished batch has no result, or report.md is
 not what the results and the events say.
 
 The headline and the charts of the overview, and the knows2 page, come from
-the most recent complete run of knows2 made by the harness when there is
-one, otherwise from the first results folder of agent-bench/knows2.
+the most recent complete run of knows2 made by the harness in the folder
+HEADLINE_FOLDER when there is one, otherwise from the first results folder
+of agent-bench/knows2. A complete run of another agent has its own section
+on the knows2 page (its numbers, its expectations line by line) and, on the
+overview, "The model or the context?": the arms of each agent side by side
+and sentences that set the numbers of one next to those of another.
 
 The analysis sections of the overview (the case, the cost, the three
 questions, the two groups of tasks, the answers of the Ormaos arms that were
@@ -308,6 +312,20 @@ def harness_folders(results):
     (<agent>-<model>/<time>/), oldest first."""
     listed = git("ls-files", "--", f"{rel(results)}/*/*/results.jsonl")
     return sorted({(REPO / line).parent for line in listed.splitlines()}, key=lambda folder: folder.name)
+
+
+# The results folder (<agent>-<model>) of the harness whose most recent
+# complete run is the one the headline of the overview, the knows2 page and
+# the demo page describe. Every other folder is shown next to it, on its own.
+HEADLINE_FOLDER = "claude-code-claude-opus-5-5"
+
+
+def headline_run(controlled):
+    """Of the complete runs of the controlled environment, oldest first, the
+    one the headline describes: the most recent of HEADLINE_FOLDER, or the
+    most recent of all when that folder has none."""
+    own = [run for run in controlled if run.folder.parent.name == HEADLINE_FOLDER]
+    return (own or controlled or [None])[-1]
 
 
 def check_harness():
@@ -1119,6 +1137,8 @@ main .band > .facts.three {
 
 /* A grid of cells fits the column; the other charts keep a readable font
    and scroll sideways on a narrow screen. */
+table.results td code { white-space: nowrap; }
+
 .chart svg.fit {
   min-width: 0;
 }
@@ -1762,8 +1782,9 @@ def knows2_runs(runs, shown):
     }
     return Section("runs", "The runs of knows2", [
         P(f"This page, and the headline and the charts of the [overview](/benchmarks/), describe the run of "
-          f"{shown.date}: the most recent complete run made in the controlled environment when there is one, "
-          "otherwise the first run. The situation pages show every run in the table, one results folder at a "
+          f"{shown.date}" + (f", the most recent complete run of `{shown.folder.parent.name}` in the controlled "
+                             "environment" if shown.controlled else ", the first run")
+          + ". A controlled run of another agent has its own section on this page and its own rows on the overview. The situation pages show every run in the table, one results folder at a "
           "time; no number on these pages adds up the runs of two folders."),
         Table(["Results folder", "Environment", "Agent", "Date", "Runs", "Mean score per arm", ""], rows,
               numbers=False),
@@ -1796,7 +1817,21 @@ def proxy_refusals(run):
     return [(target, times, min(times, canary.get(target, 0))) for target, times in sorted(refused.items())]
 
 
-def expectation_check(line, run, earlier):
+def named_run(word, run, runs):
+    """The run an expectation means by a model's short name ("Opus"): `run`
+    itself when its model has that word, otherwise the most recent complete
+    controlled run of such a model that started before `run`."""
+    def has(r):
+        return any(word.lower() in m.lower().split("-") for m in r.models)
+
+    if has(run):
+        return run
+    before = [r for r in runs if getattr(r, "controlled", False) and not getattr(r, "test", False) and has(r)
+              and r.facts["started"] < run.facts["started"]]
+    return before[-1] if before else None
+
+
+def expectation_check(line, run, earlier, runs=()):
     """Whether a line of the expectations held, where it is a number: the
     order of the mean scores, the distance to the earlier run, the wrong
     answers. (held, how) with held True or False, or None when the line is
@@ -1833,25 +1868,57 @@ def expectation_check(line, run, earlier):
         wrong = {a: run.outcome_counts(a)["wrong"] for a in run.arms}
         return (all(n <= int(m.group(1)) for n in wrong.values()),
                 "Wrong answers: " + ", ".join(f"`{a}` {n}" for a, n in wrong.items()) + ".")
+    def name(r):
+        return joined(r.models)
+
+    m = re.fullmatch(r"(\w+)'s (\S+) arm scores below (\w+)'s (\S+) arm \(([\d.]+)\)\.", line)
+    if m:
+        a, b = named_run(m.group(1), run, runs), named_run(m.group(3), run, runs)
+        if a and b and m.group(2) in a.arms and m.group(4) in b.arms:
+            x, y = a.mean(m.group(2)), b.mean(m.group(4))
+            return x < y, (f"`{m.group(2)}`, the exact means to 3 decimals: {name(a)} {x:.3f}, {name(b)} {y:.3f} "
+                           f"(the line quotes {m.group(5)}).")
+    m = re.fullmatch(r"(\w+)'s gain from (\S+) to (\S+) is at least (\w+)'s gain \(\+([\d.]+)\)\.", line)
+    if m:
+        a, b = named_run(m.group(1), run, runs), named_run(m.group(4), run, runs)
+        low, high = m.group(2), m.group(3)
+        if a and b and {low, high} <= set(a.arms) & set(b.arms):
+            x, y = a.mean(high) - a.mean(low), b.mean(high) - b.mean(low)
+            return round(x, 9) >= round(y, 9), (
+                f"`{high}` minus `{low}`, from the exact means, to 3 decimals: {name(a)} +{x:.3f} "
+                f"({a.mean(low):.3f} to {a.mean(high):.3f}), {name(b)} +{y:.3f} ({b.mean(low):.3f} to "
+                f"{b.mean(high):.3f}; the line quotes +{m.group(5)}, from the means to 2 decimals).")
+    m = re.fullmatch(r"(\w+) with an Ormaos recording scores at least (\w+) with nothing \(([\d.]+)\)\.", line)
+    if m:
+        a, b = named_run(m.group(1), run, runs), named_run(m.group(2), run, runs)
+        if a and b and "ormaos" in a.arms and "none" in b.arms:
+            x, y = a.mean("ormaos"), b.mean("none")
+            return x >= y, (f"The exact means to 3 decimals: {name(a)} `ormaos` {x:.3f}, {name(b)} `none` {y:.3f} "
+                            f"(the line quotes {m.group(3)}).")
     return None, "Not a number: quoted, not judged."
 
 
-def expected_section(run, runs):
-    """The expectations of a run of the harness, verbatim, and for each line
-    whether it held; the runs of knows2 side by side; what the proxy
-    refused."""
+def expectation_rows(run, runs):
+    """(line, held / did not hold / –, how) for each line of the
+    expectations a run was started with."""
     text = (run.folder / "expectations.md").read_text(encoding="utf-8")
     earlier = [r for r in runs if not r.controlled and r.folder.name < run.folder.name]
     earlier = earlier[-1] if earlier else None
     rows = []
     for line in text.splitlines():
-        if not line.startswith("- "):
-            continue
-        held, how = expectation_check(line[2:], run, earlier)
-        rows.append([line[2:], {True: "held", False: "did not hold", None: "–"}[held], how])
+        if line.startswith("- "):
+            held, how = expectation_check(line[2:], run, earlier, runs)
+            rows.append([line[2:], {True: "held", False: "did not hold", None: "–"}[held], how])
+    return rows
+
+
+def expectation_blocks(run, runs):
+    """The expectations of a run of the harness, verbatim, and for each line
+    whether it held."""
+    text = (run.folder / "expectations.md").read_text(encoding="utf-8")
     source = HARNESS / run.facts["expectations"]["file"]
     added = added_in(source)
-    blocks = [
+    return [
         P(f"Written before the run: [`{rel(source)}`]({blob(added, source)}), added in commit "
           f"[`{added[:7]}`]({EXAMPLES}/commit/{added}), sha256 `{run.facts['expectations']['sha256']}` when the run "
           f"started ({run.facts['started']}); the build stops if the file changed since. The results folder keeps "
@@ -1859,13 +1926,22 @@ def expected_section(run, runs):
         Pre("The expectations", text.rstrip("\n")),
         P("Each line, and whether it held. Where a line is a number it is computed from the results files; "
           "where it is not, it is quoted and not judged."),
-        Table(["Expected", "Held", "From the results files"], rows, numbers=False, cls="plain"),
+        Table(["Expected", "Held", "From the results files"], expectation_rows(run, runs), numbers=False,
+              cls="plain"),
     ]
+
+
+def expected_section(run, runs):
+    """The expectations of a run of the harness, verbatim, and for each line
+    whether it held; the runs of knows2 side by side; what the proxy
+    refused."""
+    blocks = expectation_blocks(run, runs)
     shown = [run] + [r for r in runs if r is not run and not getattr(r, "test", False)]
     if len(shown) > 1:
         heads = ["Arm"]
         for r in shown:
-            heads += [f"{r.date} · {r.environment.split(':')[0]}: mean (95% interval)", "right / null / wrong"]
+            heads += [f"{r.date} · {r.environment.split(':')[0]} · {joined(r.models)}: mean (95% interval)",
+                      "right / null / wrong"]
         table = []
         for arm in run.arms:
             row = [code(arm)]
@@ -2092,6 +2168,8 @@ def knows2_page(run, h, frame, runs):
 
     if run.controlled:
         sections.append(expected_section(run, runs))
+        sections += [run_section(r, runs) for r in runs
+                     if r is not run and r.controlled and not getattr(r, "test", False)]
 
     # One section per task
     for name in run.names:
@@ -3199,9 +3277,11 @@ def arm_cell(arm):
 
 def label_runs(runs):
     """A short name for each run: its agent, with its date when two runs
-    have the same agent."""
+    have the same agent. When every run was made through the same command
+    line, the model alone."""
+    one_cli = len({a.split(" / ")[0] for run in runs for a in run.agents}) == 1 and len(runs) > 1
     for run in runs:
-        agent = joined(run.agents)
+        agent = joined(run.models) if one_cli else joined(run.agents)
         same = [other for other in runs if other.agents == run.agents]
         run.label = agent if len(same) == 1 else f"{agent}, {run.date}"
         if len({other.date for other in same}) < len(same):
@@ -3517,8 +3597,8 @@ def cost_section(runs):
                 points.append((per, run.mean(arm), shape, SLOT[arm],
                                (f"{run.label}, " if many else "") + f"{arm}: mean score {run.mean(arm):.2f}, "
                                f"{per:,.0f} tokens per right answer", None if many else arm))
-            rows.append(([run.label] if many else [])
-                        + [arm_cell(arm), f"{run.mean(arm):.2f}", f"{c['right']} of {sum(c.values())}",
+            rows.append(([code(run.label)] if many else [])
+                        + [code(arm) if many else arm_cell(arm), f"{run.mean(arm):.2f}", f"{c['right']} of {sum(c.values())}",
                            count_text(per), count_text(cost, "${:.3f}"), count_text(run.median(arm, "tokens")),
                            count_text(run.median(arm, "wall_seconds"), "{:.0f} s")])
         for name in run.names:
@@ -3534,7 +3614,7 @@ def cost_section(runs):
                         (per, run.mean(arm, name), shape, SLOT[arm],
                          f"{name}, " + (f"{run.label}, " if many else "") + f"{arm}: mean score {run.mean(arm, name):.2f}, {per:,.0f} tokens per "
                          "right answer", None))
-            task_rows.append([name] + ([run.label] if many else []) + cells)
+            task_rows.append([name] + ([code(run.label)] if many else []) + cells)
     names = [n for n in runners_names(runs) if n in panels]
     task_rows.sort(key=lambda row: names.index(row[0]) if row[0] in names else len(names))
     items = legend_of(runs)
@@ -3645,7 +3725,7 @@ def groups_section(runs):
                 continue
             means = [f"{statistics.fmean(r['score'] for r in run.records if r['arm'] == a and r['task'] in names):.2f}"
                      if a in run.arms else "" for a in ARMS4]
-            rows.append(([run.label] if many else []) + [title, str(len(names))] + means)
+            rows.append(([code(run.label)] if many else []) + [title, str(len(names))] + means)
             lines.append((f"**{run.label}.** " if many else "") + f"{title[:1].upper()}{title[1:]}: "
                          + joined(f"`{n}`" for n in names) + ".")
     return Section("groups", "Two kinds of task", [
@@ -3871,6 +3951,249 @@ def method_flow(run, cid="method-flow"):
 # ---------------------------------------------------------------- index
 
 
+# ---------------------------------------------------------------- the model or the context
+
+FAR = 5  # a run is far from the others when its wall time is more than this many times each of theirs
+
+
+def run_anchor(run):
+    return "run-" + re.sub(r"[^a-z0-9]+", "-", run.folder.parent.name.lower()).strip("-")
+
+
+def total_cost(run, arm):
+    values = [r.get("cost_usd") for r in run.of(arm)]
+    return None if any(v is None for v in values) else sum(values)
+
+
+def meet(a, b):
+    """Whether two intervals (low, high) overlap."""
+    return a[0] <= b[1] and b[0] <= a[1]
+
+
+def overlap_words(a, b):
+    return "the two 95% intervals overlap" if meet(a, b) else "the two 95% intervals do not overlap"
+
+
+def score_text(run, arm):
+    low, high = run.interval(arm)
+    return f"{run.mean(arm):.2f} ({low:.2f} to {high:.2f})"
+
+
+def far_runs(run):
+    """The runs whose wall time is more than FAR times that of every other
+    run of the same task and arm."""
+    out = []
+    for r in run.records:
+        others = [o["wall_seconds"] for o in run.of(r["arm"], r["task"]) if o is not r]
+        if others and all(r["wall_seconds"] > FAR * o for o in others):
+            out.append((r, others))
+    return out
+
+
+def far_lines(run, who=True):
+    tokens_of = run.h.base.bench_run.tokens_of
+    out = []
+    for r, others in far_runs(run):
+        out.append((f"**{run.label}.** " if who else "")
+                   + f"`{r['task']}`, `{r['arm']}`, run {r['run']} took {r['wall_seconds']:.0f} s with "
+                   f"{tokens_of(r):,.0f} tokens; the other runs of that task and arm took "
+                   + joined(f"{o:.0f} s" for o in others) + f" ([its stream]({stream_url(r)})). The tokens and the "
+                   "wall time of an arm are given as the median of its runs, which one such run does not move; "
+                   f"the median wall time of `{r['arm']}` is {run.median(r['arm'], 'wall_seconds'):.0f} s.")
+    return out
+
+
+def cross_sentence(a, b):
+    """Agent `a` with an Ormaos recording next to agent `b` with static
+    context, from the results of each."""
+    ca, cb = a.outcome_counts("ormaos"), b.outcome_counts("none")
+    cost_a, cost_b = total_cost(a, "ormaos"), total_cost(b, "none")
+    text = (f"**{a.label} with an Ormaos recording (`ormaos`), {b.label} with static context (`none`).** "
+            f"Right answers: {ca['right']} of {sum(ca.values())}, against {cb['right']} of {sum(cb.values())}. "
+            f"Mean score: {score_text(a, 'ormaos')}, against {score_text(b, 'none')}; "
+            f"{overlap_words(a.interval('ormaos'), b.interval('none'))}.")
+    if cost_a is not None and cost_b is not None:
+        text += (f" Cost of the {len(a.of('ormaos'))} runs: ${cost_a:.2f}, against ${cost_b:.2f} for "
+                 f"{len(b.of('none'))}. Cost per right answer: "
+                 f"{count_text(a.per_right('ormaos', 'cost_usd'), '${:.3f}')}, against "
+                 f"{count_text(b.per_right('none', 'cost_usd'), '${:.3f}')}.")
+    return text
+
+
+def within_sentence(run):
+    """`ormaos` next to `raw` for one agent: score, cost, wall time."""
+    c = {a: run.outcome_counts(a) for a in ("ormaos", "raw")}
+    cost = {a: total_cost(run, a) for a in ("ormaos", "raw")}
+    text = (f"**{run.label}, `ormaos` against `raw`.** Mean score: {score_text(run, 'ormaos')}, against "
+            f"{score_text(run, 'raw')}; {overlap_words(run.interval('ormaos'), run.interval('raw'))}. Right "
+            f"answers: {c['ormaos']['right']} against {c['raw']['right']}, of {sum(c['ormaos'].values())}.")
+    if None not in cost.values():
+        text += (f" Cost of the {len(run.of('ormaos'))} runs: ${cost['ormaos']:.2f} against ${cost['raw']:.2f}; "
+                 f"per right answer, {count_text(run.per_right('ormaos', 'cost_usd'), '${:.3f}')} against "
+                 f"{count_text(run.per_right('raw', 'cost_usd'), '${:.3f}')}.")
+    text += (f" Median wall time of a run: {run.median('ormaos', 'wall_seconds'):.0f} s against "
+             f"{run.median('raw', 'wall_seconds'):.0f} s.")
+    return text
+
+
+def agents_chart(cid, title, desc, groups, items, width, left=120, right=160):
+    """groups: (arm, [(shape, slot, value, low, high, text, tip)]): one row
+    per agent under each arm, on an axis from 0 to 1."""
+    row_h, gap, ticks = 26, 14, [0, 0.25, 0.5, 0.75, 1.0]
+    probe = []
+    top = legend(probe, items, 8, 14, width - 8) + 10
+    height = top + sum(row_h * len(rows) + gap for _, rows in groups) - gap + 34
+    plot = width - left - right
+
+    def x(v):
+        return left + plot * v
+
+    out = svg_open(cid, title, desc, height, width, fit=width <= 400)
+    legend(out, items, 8, 14, width - 8)
+    bottom = height - 34
+    for t in ticks:
+        out.append(f'<line class="grid" x1="{fmt(x(t))}" y1="{top}" x2="{fmt(x(t))}" y2="{bottom}"/>')
+        out.append(f'<text x="{fmt(x(t))}" y="{bottom + 20}" text-anchor="middle">{t:.2f}</text>')
+    y = top
+    for arm, rows in groups:
+        middle = y + row_h * len(rows) / 2
+        out.append(f'<text class="label" x="{left - 14}" y="{fmt(middle + 4.5)}" text-anchor="end">{esc(arm)}</text>')
+        for shape, slot, value, low, high, text, tip in rows:
+            cy = y + row_h / 2
+            out.append(f"<g><title>{esc(tip)}</title>")
+            out.append(f'<line class="s{slot} whisker" x1="{fmt(x(low))}" y1="{fmt(cy)}" x2="{fmt(x(high))}" '
+                       f'y2="{fmt(cy)}"/>')
+            for end in (low, high):
+                out.append(f'<line class="s{slot} whisker" x1="{fmt(x(end))}" y1="{fmt(cy - 5)}" '
+                           f'x2="{fmt(x(end))}" y2="{fmt(cy + 5)}"/>')
+            out.append(mark(shape, x(value), cy, f"s{slot}"))
+            out.append(f'<text class="value" x="{width - right + 14}" y="{fmt(cy + 4.5)}">{esc(text)}</text></g>')
+            y += row_h
+        y += gap
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def expectation_summary(run, runs, shown):
+    """One line for the overview: how many numbered lines of a run's
+    expectations held, and each that did not, with its numbers."""
+    if not getattr(run, "controlled", False):
+        return None
+    rows = expectation_rows(run, runs)
+    held = [r for r in rows if r[1] == "held"]
+    not_held = [r for r in rows if r[1] == "did not hold"]
+    where = "#expected" if run is shown else "#" + run_anchor(run)
+    text = (f"**{run.label}.** Of the {_n(len(rows), 'line')} written before the run "
+            f"([verbatim, with every line](/benchmarks/knows2/{where})), {len(held)} held and "
+            f"{len(not_held)} did not; the others are not numbers.")
+    for line, _, how in not_held:
+        text += f" Did not hold: \"{line}\" {how}"
+    return text
+
+
+def model_section(runs, shown, every):
+    """Two or more agents on the same tasks: the arms of each side by side,
+    and what the numbers of one agent are next to those of another. `every`
+    is every run of the benchmark, which a line of the expectations can
+    name."""
+    runs = [run for run in runs if {"none", "ormaos"} <= set(run.arms)]
+    if len({tuple(run.agents) for run in runs}) < 2:
+        return None
+    arms = [a for a in ARMS4 if all(a in run.arms for run in runs)]
+    groups, rows = [], []
+    for arm in arms:
+        group = []
+        for i, run in enumerate(runs):
+            low, high = run.interval(arm)
+            c = run.outcome_counts(arm)
+            group.append((MARKS[i % len(MARKS)], SLOT[arm], run.mean(arm), low, high, score_text(run, arm),
+                          f"{run.label}, {arm}: mean score {run.mean(arm):.2f}, 95% interval {low:.2f} to "
+                          f"{high:.2f}, {len(run.of(arm))} runs"))
+            rows.append([code(arm), code(run.label), f"{run.mean(arm):.2f}", f"{low:.2f} to {high:.2f}",
+                         str(c["right"]), str(c["null"]), str(c["wrong"]),
+                         count_text(total_cost(run, arm), "${:.2f}"),
+                         count_text(run.median(arm, "wall_seconds"), "{:.0f} s")])
+        groups.append((arm, group))
+    items = [(MARKS[i % len(MARKS)], "ink", run.label) for i, run in enumerate(runs)]
+    title = "Mean score per arm, one row per agent"
+    desc = ("The mean score of the runs of each arm, with its 95% bootstrap interval, for each agent on its own. "
+            + "; ".join(f"{arm}: " + ", ".join(f"{run.label} {g[5]}" for run, g in zip(runs, group))
+                        for arm, group in groups) + ".")
+    chart = Chart(lambda sfx, w: agents_chart("model" + sfx, title, desc, groups, items, w,
+                                              left=120 if w > 400 else 118, right=160 if w > 400 else 138),
+                  title, desc,
+                  Table(["Arm", "Agent", "Mean score", "95% interval", "Right", "Null", "Wrong", "Cost of its runs",
+                         "Median wall time"], rows), narrow=380)
+
+    gaps = {arm: max(run.mean(arm) for run in runs) - min(run.mean(arm) for run in runs) for arm in arms}
+    widest = math.ceil(round(max(gaps.values()) * 100, 6)) / 100
+    apart = [arm for arm in arms
+             if any(not meet(a.interval(arm), b.interval(arm)) for a in runs for b in runs if a is not b)]
+    both = "the two agents" if len(runs) == 2 else f"the {len(runs)} agents"
+    lines = [f"**The same arm, {both}.** In every arm the mean scores of {both} are within {widest:.2f} of each "
+             "other: " + "; ".join(f"`{arm}` " + " and ".join(f"{run.mean(arm):.2f}" for run in runs)
+                                    for arm in arms)
+             + " (in the order " + ", ".join(run.label for run in runs) + "). "
+             + ("In every arm their 95% intervals overlap." if not apart else
+                "Their 95% intervals do not overlap in " + joined(f"`{a}`" for a in apart) + ".")]
+    lines += [cross_sentence(a, b) for b in runs for a in runs if a is not b]
+    lines += [within_sentence(run) for run in runs if {"ormaos", "raw"} <= set(run.arms)]
+    blocks = [
+        P(f"The same {_n(len(runners_names(runs)), 'task')}, the same questions and the same four arms, run with "
+          + joined(f"{run.label} ({run.date})" for run in runs) + ", through "
+          + joined(sorted({code(a.split(" / ")[0]) for run in runs for a in run.agents}))
+          + ". Each agent is shown on its own: no number "
+          "here adds the runs of two agents. A sentence below sets two numbers side by side and says where they "
+          "come from; it does not say why they differ."),
+        chart,
+        UL(lines),
+    ]
+    expected = [line for line in (expectation_summary(run, every, shown) for run in runs) if line]
+    if expected:
+        blocks += [H(3, "What was expected before each run"), UL(expected)]
+    far = [line for run in runs for line in far_lines(run)]
+    if far:
+        blocks += [H(3, "A run far from the others"),
+                   P(f"A run whose wall time is more than {FAR} times that of every other run of its task and arm:"),
+                   UL(far)]
+    return Section("model", "The model or the context?", blocks)
+
+
+def run_section(run, runs):
+    """On the knows2 page: a controlled run of another agent, on its own."""
+    heads = ["Arm", "Runs", "Mean score", "95% interval", "Right", "Null", "Wrong", "Median wall time",
+             "Median tokens", "Cost of its runs", "Cost per right answer"]
+    rows = []
+    for arm in run.arms:
+        low, high = run.interval(arm)
+        c = run.outcome_counts(arm)
+        rows.append([code(arm), str(len(run.of(arm))), f"{run.mean(arm):.2f}", f"{low:.2f} to {high:.2f}",
+                     str(c["right"]), str(c["null"]), str(c["wrong"]),
+                     count_text(run.median(arm, "wall_seconds"), "{:.0f} s"), count_text(run.median(arm, "tokens")),
+                     count_text(total_cost(run, arm), "${:.2f}"),
+                     count_text(run.per_right(arm, "cost_usd"), "${:.3f}")])
+    run.summary_rows()  # stops the build when the folder's report.md says otherwise
+    blocks = [
+        P(f"The same tasks, questions, oracle and arms, run on {run.date} in the environment "
+          f"\"{run.environment}\" with {joined(code(a) for a in run.agents)}: {len(run.records)} runs, "
+          f"{len(run.of(run.arms[0]))} per arm. Results folder: [`{rel(run.folder)}`]({tree(run.commit, run.folder)}); "
+          f"its own report: [`report.md`]({blob(run.commit, run.folder / 'report.md')}). Every answer of every run "
+          "is on the situation pages, in this agent's own table. Next to the other agent: "
+          "[The model or the context?](/benchmarks/#model)"),
+        Table(heads, rows),
+        H(3, "Mean score per task"),
+        Table(["Task", "Questions"] + [code(a) for a in run.arms],
+              [[f"[{row[0]}](/benchmarks/cases/knows2-{row[0]}/)"] + row[1:] for row in run.task_rows()]),
+        H(3, "What was expected before this run"),
+    ] + expectation_blocks(run, runs)
+    far = far_lines(run, who=False)
+    if far:
+        blocks += [H(3, "A run far from the others"),
+                   P(f"A run whose wall time is more than {FAR} times that of every other run of its task and arm:"),
+                   UL(far)]
+    return Section(run_anchor(run), f"The run with {run.label}", blocks)
+
+
 HEADLINE_ARMS = [("ormaos", "with an Ormaos recording"), ("raw", "with a raw trace"), ("none", "with only the folder the execution left")]
 
 
@@ -3982,6 +4305,7 @@ def index_page(k2, k2s, k1s, fixes, over, sits, evaluated, h):
     writers = writer_models()
     same_model = sorted(set(writers) & {m for run in evaluated for m in run.models})
     answers = answers_section(evaluated)
+    model = model_section(evaluated, k2, k2s)
     which = ("Each section below that compares the arms is computed from "
              + ("the run above" if evaluated == [k2] else "every run made in the controlled environment, one agent "
                 "at a time: " + joined(f"{run.label} ({run.date})" for run in evaluated))
@@ -4000,7 +4324,8 @@ def index_page(k2, k2s, k1s, fixes, over, sits, evaluated, h):
             P(overlap_sentence(pairs, k2.arms) + " Where two intervals overlap, these runs do not show that one "
               "of the two arms scores above the other."),
             P(which),
-            Toc([("cost", "What changes, and what it costs")]
+            Toc(([("model", "The model or the context?")] if model else [])
+                + [("cost", "What changes, and what it costs")]
                 + ([("answers", "Smarter, faster, cheaper?")] if answers else [])
                 + [("groups", "Two kinds of task"),
                    ("situations", "Where Ormaos changed the result and where it did not"),
@@ -4009,6 +4334,7 @@ def index_page(k2, k2s, k1s, fixes, over, sits, evaluated, h):
                    ("not-controlled", "Not controlled"), ("not-measured", "Not measured yet"),
                    ("not-shown", "What these benchmarks do not show")]),
         ], first=True),
+    ] + ([model] if model else []) + [
         cost_section(evaluated),
     ] + ([answers] if answers else []) + [
         groups_section(evaluated),
@@ -4145,7 +4471,7 @@ def build(root, tests=False):
     k1s = [KnowsRun(folder, ARMS4, h) for folder in results_folders(KNOWS)]
     fixes = [FixRun(folder, h) for folder in results_folders(FIX)]
     # The run the overview and the knows2 page describe.
-    k2 = controlled[-1] if controlled else earlier[0]
+    k2 = headline_run(controlled) or earlier[0]
     # The runs the sections that compare the arms are computed from, each on
     # its own: every complete run of the controlled environment.
     evaluated = controlled or [k2]

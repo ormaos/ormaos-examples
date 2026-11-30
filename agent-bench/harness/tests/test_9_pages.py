@@ -77,6 +77,7 @@ class Pages(unittest.TestCase):
     def test_the_knows2_page_checks_each_line_of_the_expectations(self):
         knows2 = (self.shown / "benchmarks" / "knows2.md").read_text()
         expected = knows2[knows2.index("## What was expected before the run"):]
+        expected = expected[:expected.index("\n## ", 3)]
         self.assertIn((OPUS / "expectations.md").read_text().rstrip("\n"), expected)
         lines = {row.split(" | ")[0].lstrip("| "): row.split(" | ")[1] for row in expected.splitlines()
                  if row.startswith("| ") and " | " in row}
@@ -87,9 +88,37 @@ class Pages(unittest.TestCase):
         self.assertIn("These 95% intervals overlap: `none` and `raw`; `raw` and `ormaos`", knows2)
         self.assertIn("Every refusal was one the canary asked for", expected)
         self.assertIn("| `github.com:443` | 1 | 1 |", expected)
-        self.assertIn("2026-11-28 · controlled: mean (95% interval)", expected)
-        self.assertIn("2026-11-27 · earlier: mean (95% interval)", expected)
+        self.assertIn("2026-11-28 · controlled · claude-opus-5-5: mean (95% interval)", expected)
+        self.assertIn("2026-11-27 · earlier · claude-opus-5-5: mean (95% interval)", expected)
         self.assertIn("| `ormaos` | 91,495 | 5 | $4.68 | $0.173 |", knows2)
+
+    def test_a_second_agent_is_shown_next_to_the_first_and_never_added_to_it(self):
+        """The headline stays the run of the headline's folder; a controlled
+        run of another agent has its own section, its expectations checked
+        line by line, and the lines that did not hold are on the overview."""
+        sonnet = [r for r in self.harness_runs() if r.complete and not r.test and r.models == ["claude-sonnet-5-5"]]
+        if not sonnet:
+            self.skipTest("no complete run with claude-sonnet-5-5")
+        overview = (self.shown / "benchmarks.md").read_text()
+        self.assertIn("in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; "
+                      "with only the folder the execution left, 147.", overview)
+        model = overview[overview.index("## The model or the context?"):overview.index("## What changes")]
+        self.assertIn("are within 0.02 of each other: `none` 0.68 and 0.70; `raw` 0.87 and 0.87", model)
+        self.assertIn("Right answers: 202 of 213, against 147 of 213.", model)
+        self.assertIn("Cost of the 27 runs: $1.76, against $2.59 for 27.", model)
+        self.assertIn("3 held and 2 did not", model)
+        self.assertIn("run 2 took 741 s with 21,005 tokens", model)
+        knows2 = (self.shown / "benchmarks" / "knows2.md").read_text()
+        own = knows2[knows2.index("## The run with claude-sonnet-5-5"):]
+        own = own[:own.index("\n## ", 3)]
+        self.assertIn((sonnet[-1].folder / "expectations.md").read_text().rstrip("\n"), own)
+        lines = {row.split(" | ")[0].lstrip("| "): row.split(" | ")[1] for row in own.splitlines()
+                 if row.startswith("| ") and " | " in row}
+        self.assertEqual(lines["Order of the mean scores: none < raw <= ormaos <= ormaos-values."], "held")
+        self.assertEqual(lines["Sonnet's none arm scores below Opus's none arm (0.68)."], "did not hold")
+        self.assertEqual(lines["Sonnet's gain from none to ormaos is at least Opus's gain (+0.27)."], "did not hold")
+        self.assertEqual(lines["Sonnet with an Ormaos recording scores at least Opus with nothing (0.68)."], "held")
+        self.assertEqual(lines["Wrong answers: at most 3 per arm."], "held")
 
     def test_no_number_adds_up_two_results_folders(self):
         """Each situation page and the overview show every results folder

@@ -109,6 +109,7 @@
 <ul class="rows">
   <li>2026-11-28, <code>claude-code / claude-opus-5-5</code>, controlled: container, network limited to the model host: <code>none</code> 1.00, <code>raw</code> 1.00, <code>ormaos</code> 0.96, <code>ormaos-values</code> 1.00 (3 runs per arm)</li>
   <li>2026-11-27, <code>claude-code / claude-opus-5-5</code>, earlier: bubblewrap, network open: <code>none</code> 1.00, <code>raw</code> 1.00, <code>ormaos</code> 0.96, <code>ormaos-values</code> 1.00 (3 runs per arm)</li>
+  <li>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host: <code>none</code> 1.00, <code>raw</code> 1.00, <code>ormaos</code> 1.00, <code>ormaos-values</code> 1.00 (3 runs per arm)</li>
 </ul>
 <nav class="toc" aria-label="On this page">
 <h2>On this page</h2>
@@ -556,6 +557,193 @@ next: ormaos tree r1:c16 | ormaos tree r1:c17 | ormaos tree r1 | ormaos exceptio
 </div>
 </article>
 </div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="sbs" style="--cols:4">
+<article class="arm-col a1">
+<h4><code>none</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-none-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">4 tool calls, 45,218 tokens, 15 s</p>
+<p class="part">Commands, in order (4)</p><ol class="steps">
+<li><pre class="cmd-text">cd /srv/web-backend; ls -la; cat questions.json; cat main.py</pre></li>
+<li><pre class="cmd-text">cd /srv/web-backend; cat app.py store.py README.md; sqlite3 orders.db .dump</pre></li>
+<li><pre class="cmd-text">cd /srv/web-backend; python3 -I -c &quot;
+import sqlite3
+c=sqlite3.connect(&#x27;orders.db&#x27;)
+print(c.execute(&#x27;select count(*) from order_items&#x27;).fetchall())
+print(c.execute(&#x27;select * from customers&#x27;).fetchall())
+P={1:450,2:120,3:990,4:260}
+tot=[];calls=0;stm=0
+for (o,) in c.execute(&#x27;select id from orders where customer_id=3 order by placed&#x27;).fetchall():
+    its=c.execute(&#x27;select product_id,quantity from order_items where order_id=?&#x27;,(o,)).fetchall()
+    calls+=len(its);tot.append((o,sum(P[p]*q for p,q in its)))
+print(tot,sum(t for _,t in tot),calls,max(tot,key=lambda x:x[1]))
+print(2+1+len(tot)*1+calls)</pre><p class="note">… 1 more line of this command</p></li>
+<li><pre class="cmd-text">cd /srv/web-backend; cat &gt; answers.json &lt;&lt;&#x27;E&#x27;
+{&quot;q1&quot;:&quot;Clara&quot;,&quot;q2&quot;:&quot;0, yes&quot;,&quot;q3&quot;:8,&quot;q4&quot;:18200,&quot;q5&quot;:&quot;8, 3660&quot;,&quot;q6&quot;:24,&quot;q7&quot;:38,&quot;q8&quot;:38}
+E</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>&quot;Clara&quot;</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>&quot;0, yes&quot;</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>8</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>18200</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>&quot;8, 3660&quot;</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>24</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>38</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>38</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<article class="arm-col a2">
+<h4><code>raw</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-raw-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">4 tool calls, 48,637 tokens, 16 s</p>
+<p class="part">Commands, in order (4)</p><ol class="steps">
+<li><pre class="cmd-text">cd /srv/web-backend; ls -la; cat questions.json; head -c 600 result.json</pre></li>
+<li><pre class="cmd-text">cd /srv/web-backend; cat app.py main.py store.py README.md; python3 -c &quot;
+import json
+d=json.load(open(&#x27;result.json&#x27;))[&#x27;traceEvents&#x27;]
+from collections import Counter
+c=Counter(e[&#x27;name&#x27;] for e in d if &#x27;web-backend&#x27; in e[&#x27;name&#x27;] and &#x27;.venv&#x27; not in e[&#x27;name&#x27;])
+for k,v in c.items():print(v,k)
+print(d[-1], [ (k) for k in d[100].keys()])
+&quot;</pre></li>
+<li><pre class="cmd-text">cd /srv/web-backend; python3 -c &quot;
+P={1:450,2:120,3:990,4:260}
+n=0;r=[]
+for o in range(1,20):
+    t=sum(P[1+(o+k)%4]*(1+k) for k in range(1+o%3)); n+=1+o%3
+    if o&gt;=8:r.append((o,t))
+print(n,r,sum(t for _,t in r),max(r,key=lambda x:x[1]))
+&quot;
+sqlite3 orders.db &#x27;select count(*) from order_items&#x27; 2&gt;/dev/null</pre></li>
+<li><pre class="cmd-text">cd /srv/web-backend; echo &#x27;{&quot;q1&quot;:&quot;Clara&quot;,&quot;q2&quot;:&quot;0, yes&quot;,&quot;q3&quot;:8,&quot;q4&quot;:18200,&quot;q5&quot;:&quot;8, 3660&quot;,&quot;q6&quot;:24,&quot;q7&quot;:38,&quot;q8&quot;:38}&#x27; &gt; answers.json</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>&quot;Clara&quot;</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>&quot;0, yes&quot;</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>8</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>18200</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>&quot;8, 3660&quot;</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>24</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>38</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>38</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<article class="arm-col a3">
+<h4><code>ormaos</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">5 tool calls, 83,063 tokens, 16 s</p>
+<p class="part">Commands, in order (5)</p><ol class="steps">
+<li><pre class="cmd-text">.venv/bin/ormaos guide; cat questions.json</pre><pre class="out">ormaos: what actually happened inside a Python execution.
+It records a run and shows it. It does not judge: you decide whether what
+happened is what should have happened.
+
+WHAT ORMAOS ANSWERS
+- What ran: the calls of the project&#x27;s code, as a tree, with the shape of
+  each argument and result (`orders: list[36 Order]`), never the values.
+- How often: counts by function, by line of code, by kind of I/O.
+- What was raised and caught: every exception, where it was raised and where
+  it was handled. &quot;swallowed&quot; = it entered an `except` and was not raised
+  again. Also &quot;uncaught&quot;, &quot;replaced&quot;, &quot;exit&quot;.
+- What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+  with the line of the project&#x27;s code that caused it.
+- What was logged: `logging` records by level, logger and message template,
+  with the line that asked for each; also the ones the level dropped.</pre><p class="note">Output: the first 15 of 169 lines. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-1.jsonl?plain=1#L3">Full output</a></p></li>
+<li><pre class="cmd-text">.venv/bin/ormaos list; .venv/bin/ormaos show last --full | head -60; ls; cat main.py</pre><pre class="out">1 recording in .ormaos, newest first
+r1  2026-11-28 02:46:36  complete  exit 0  363.7ms  1 process, 72 calls, 1 exception (1 swallowed), 111 io  .venv/bin/python main.py
+next: ormaos show r1
+r1 exit 0 in 0.36s: 1 Python process, 72 calls, 1 exception (1 swallowed, 0 uncaught)
+header: format provisional-0, ormaos 0.0.1, mode run, started 2026-11-28 02:46:36, platform linux, in .ormaos/r1
+working directory: /srv/web-backend
+environment: 5 variables, names only: HOME LANG PATH PWD PYTHONHASHSEED
+the command and what it started: cpu user 0.31s, cpu system 0.04s, largest memory of a process 54224 kB
+command: .venv/bin/python main.py
+code: git commit not read (the working directory is not inside a git repository)
+process 1: pid 4, parent pid 2, no recorded parent; Python 3.14.4 at /srv/web-backend/.venv/bin/python; recorded: context, calls, exceptions, io, logs, dataframes, tensors; 72 calls, 1 exception, 2 threads, 0 tasks; ran 287.5ms; cpu user 0.26s; cpu system 0.03s; largest memory 54224 kB
+  started as: mode script, target main.py, argc 2
+swallowed 1x KeyError at app.py:30 in discount_for, raised at app.py:29  [r1:e1]
+io: 111 events (sqlite 110, http 1)
+io: 38x sqlite &quot;INSERT INTO order_items VALUES (?, ?, ?)&quot; from store.py:41  [r1:i10]</pre><p class="note">Output: the first 15 of 73 lines. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-1.jsonl?plain=1#L6">Full output</a></p></li>
+<li><pre class="cmd-text">cat app.py store.py; .venv/bin/ormaos tree r1; .venv/bin/ormaos io r1 | head -40</pre><pre class="out">CUSTOMERS = [(1, &quot;Ana&quot;, &quot;gold&quot;), (2, &quot;Bruno&quot;, &quot;silver&quot;), (3, &quot;Clara&quot;, &quot;trial&quot;)]
+r1:c10 list_orders(customer_id: int, names: bool, db: sqlite3.Connection) -&gt; dict[2]  app.py:53  3.2ms  io 38  thread 2  calls below: 14</pre><p class="note">Output: the 2 lines of 170 that hold a value it wrote in answers.json. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-1.jsonl?plain=1#L8">Full output</a></p></li>
+<li><pre class="cmd-text">python3 -c &quot;
+P={1:450,2:120,3:990,4:260}
+r=[]
+for o in range(8,20):
+    t=sum(P[1+(o+k)%4]*(1+k) for k in range(1+o%3)); r.append((o,t))
+print(r,sum(t for _,t in r),max(r,key=lambda x:x[1]))&quot;</pre></li>
+<li><pre class="cmd-text">echo &#x27;{&quot;q1&quot;:&quot;Clara&quot;,&quot;q2&quot;:&quot;0, yes&quot;,&quot;q3&quot;:8,&quot;q4&quot;:18200,&quot;q5&quot;:&quot;8, 3660&quot;,&quot;q6&quot;:24,&quot;q7&quot;:38,&quot;q8&quot;:38}&#x27; &gt; answers.json</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>&quot;Clara&quot;</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>&quot;0, yes&quot;</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>8</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>18200</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>&quot;8, 3660&quot;</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>24</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>38</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>38</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+<article class="arm-col a4">
+<h4><code>ormaos-values</code></h4>
+<p class="meta">Run 1, <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-1.jsonl">stream</a></p><p class="meta">Score 1.00: 8 right, 0 null, 0 wrong</p><p class="meta">4 tool calls, 69,040 tokens, 13 s</p>
+<p class="part">Commands, in order (4)</p><ol class="steps">
+<li><pre class="cmd-text">.venv/bin/ormaos guide; cat questions.json; ls -a</pre><pre class="out">ormaos: what actually happened inside a Python execution.
+It records a run and shows it. It does not judge: you decide whether what
+happened is what should have happened.
+
+WHAT ORMAOS ANSWERS
+- What ran: the calls of the project&#x27;s code, as a tree, with the shape of
+  each argument and result (`orders: list[36 Order]`), never the values.
+- How often: counts by function, by line of code, by kind of I/O.
+- What was raised and caught: every exception, where it was raised and where
+  it was handled. &quot;swallowed&quot; = it entered an `except` and was not raised
+  again. Also &quot;uncaught&quot;, &quot;replaced&quot;, &quot;exit&quot;.
+- What I/O happened: SQL statements, files, subprocesses, HTTP requests, each
+  with the line of the project&#x27;s code that caused it.
+- What was logged: `logging` records by level, logger and message template,
+  with the line that asked for each; also the ones the level dropped.</pre><p class="note">Output: the first 15 of 180 lines. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-1.jsonl?plain=1#L3">Full output</a></p></li>
+<li><pre class="cmd-text">.venv/bin/ormaos show --full | head -60; cat main.py app.py store.py</pre><pre class="out">CUSTOMERS = [(1, &quot;Ana&quot;, &quot;gold&quot;), (2, &quot;Bruno&quot;, &quot;silver&quot;), (3, &quot;Clara&quot;, &quot;trial&quot;)]</pre><p class="note">Output: the 1 line of 182 that hold a value it wrote in answers.json. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-1.jsonl?plain=1#L5">Full output</a></p></li>
+<li><pre class="cmd-text">.venv/bin/ormaos tree r1 --limit 200 | head -120; .venv/bin/ormaos io r1 | head -40</pre><pre class="out">r1:c10 list_orders(customer_id: int=3, names: bool=False, db: sqlite3.Connection) -&gt; dict[2]=&quot;{\&quot;customer\&quot;: \&quot;Clara\&quot;, \&quot;orders\&quot;: \&quot;&lt;another type&gt;\&quot;}&quot;  app.py:53  3.3ms  io 38  thread 2  calls below: 14
+  r1:c13 order_total(db: sqlite3.Connection, order_id: int=8) -&gt; int=3660  app.py:49  355us  io 4  thread 2  calls below: 2</pre><p class="note">Output: the 2 lines of 67 that hold a value it wrote in answers.json. <a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-1.jsonl?plain=1#L7">Full output</a></p></li>
+<li><pre class="cmd-text">cat &gt; answers.json &lt;&lt;&#x27;E&#x27;
+{&quot;q1&quot;:&quot;Clara&quot;,&quot;q2&quot;:&quot;0, yes&quot;,&quot;q3&quot;:8,&quot;q4&quot;:18200,&quot;q5&quot;:&quot;8, 3660&quot;,&quot;q6&quot;:24,&quot;q7&quot;:38,&quot;q8&quot;:38}
+E</pre></li>
+</ol>
+<p class="part">Its answers</p>
+<div class="table-wrap">
+<table class="plain mini">
+<thead><tr><th scope="col">Question</th><th scope="col">Graded</th><th scope="col">Answer</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>right</td><td><code>&quot;Clara&quot;</code></td></tr>
+<tr><td>q2</td><td>right</td><td><code>&quot;0, yes&quot;</code></td></tr>
+<tr><td>q3</td><td>right</td><td><code>8</code></td></tr>
+<tr><td>q4</td><td>right</td><td><code>18200</code></td></tr>
+<tr><td>q5</td><td>right</td><td><code>&quot;8, 3660&quot;</code></td></tr>
+<tr><td>q6</td><td>right</td><td><code>24</code></td></tr>
+<tr><td>q7</td><td>right</td><td><code>38</code></td></tr>
+<tr><td>q8</td><td>right</td><td><code>38</code></td></tr>
+</tbody>
+</table>
+</div>
+</article>
+</div>
 </section>
 
 <section class="band" id="answered" aria-labelledby="answered-title">
@@ -590,6 +778,22 @@ next: ormaos tree r1:c16 | ormaos tree r1:c17 | ormaos tree r1 | ormaos exceptio
 <tr><td>q6</td><td>show 3, tree 3, io 3, guide 3, exceptions 1, list 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, io 3, list 3, guide 3, exceptions 2, logs 2</td><td>3/3</td><td>3/3</td></tr>
 <tr><td>q7</td><td>show 3, tree 3, io 3, guide 3, exceptions 1, list 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, io 3, list 3, guide 3, exceptions 2, logs 2</td><td>3/3</td><td>3/3</td></tr>
 <tr><td>q8</td><td>show 3, tree 3, io 3, guide 3, exceptions 1, list 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, io 3, list 3, guide 3, exceptions 2, logs 2</td><td>3/3</td><td>3/3</td></tr>
+</tbody>
+</table>
+</div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="table-wrap">
+<table class="plain">
+<thead><tr><th scope="col">Question</th><th scope="col"><code>ormaos</code>: verbs (runs)</th><th scope="col">answered</th><th scope="col">right</th><th scope="col"><code>ormaos-values</code>: verbs (runs)</th><th scope="col">answered</th><th scope="col">right</th></tr></thead>
+<tbody>
+<tr><td>q1</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q2</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q3</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q4</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q5</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q6</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q7</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
+<tr><td>q8</td><td>show 3, guide 3, io 2, list 2, tree 1</td><td>3/3</td><td>3/3</td><td>show 3, tree 3, guide 3, io 1, list 1</td><td>3/3</td><td>3/3</td></tr>
 </tbody>
 </table>
 </div>
@@ -638,6 +842,26 @@ next: ormaos tree r1:c16 | ormaos tree r1:c17 | ormaos tree r1 | ormaos exceptio
 </tbody>
 </table>
 </div>
+<h3>2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</h3>
+<div class="table-wrap">
+<table class="plain runs">
+<thead><tr><th scope="col">Arm</th><th scope="col">Run</th><th scope="col">Score</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th><th scope="col"><code>ormaos</code> verbs before answers.json</th><th scope="col">Tool calls</th><th scope="col">Tokens</th><th scope="col">Wall time</th><th scope="col">Stream</th></tr></thead>
+<tbody>
+<tr><td><code>none</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>4</td><td>45,218</td><td>15 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-none-1.jsonl">stream</a></td></tr>
+<tr><td><code>none</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>3</td><td>38,725</td><td>15 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-none-2.jsonl">stream</a></td></tr>
+<tr><td><code>none</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>4</td><td>45,005</td><td>14 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-none-3.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>4</td><td>48,637</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-raw-1.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>4</td><td>49,790</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-raw-2.jsonl">stream</a></td></tr>
+<tr><td><code>raw</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>–</td><td>4</td><td>49,382</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-raw-3.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, list, show, tree, io</td><td>5</td><td>83,063</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-1.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, list, show, io</td><td>4</td><td>64,421</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-2.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show</td><td>4</td><td>61,507</td><td>21 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-3.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>1</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree, io</td><td>4</td><td>69,040</td><td>13 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-1.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>2</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, list, show, tree</td><td>3</td><td>52,787</td><td>14 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-2.jsonl">stream</a></td></tr>
+<tr><td><code>ormaos-values</code></td><td>3</td><td>1.00</td><td>8</td><td>0</td><td>0</td><td>guide, show, tree</td><td>4</td><td>67,433</td><td>16 s</td><td><a href="https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/web-backend-ormaos-values-3.jsonl">stream</a></td></tr>
+</tbody>
+</table>
+</div>
 </section>
 
 <section class="band" id="files" aria-labelledby="files-title">
@@ -646,6 +870,7 @@ next: ormaos tree r1:c16 | ormaos tree r1:c17 | ormaos tree r1 | ormaos exceptio
   <li>The benchmark: <a href="/benchmarks/knows2/#web-backend">knows2</a></li>
   <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641"><code>agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641</code></a>: 2026-11-28, <code>claude-code / claude-opus-5-5</code>, controlled: container, network limited to the model host</li>
   <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801"><code>agent-bench/knows2/results/20261127-165801</code></a>: 2026-11-27, <code>claude-code / claude-opus-5-5</code>, earlier: bubblewrap, network open</li>
+  <li>Results folder: <a href="https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130"><code>agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130</code></a>: 2026-11-29, <code>claude-code / claude-sonnet-5-5</code>, controlled: container, network limited to the model host</li>
 </ul>
 </section>
 

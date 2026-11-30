@@ -23,6 +23,9 @@ Nothing on the page is typed where it can be produced:
 - The suggested path above the terminal: its commands are taken from the
   `next:` lines of the recording, and the build fails when what one of them
   printed no longer has what the page says it shows.
+- Under the headline of "Measured", one line per other agent with a
+  controlled run: its right answers and cost with a recording, next to those
+  of the headline's agent with only the folder.
 - The three situations from the benchmark: scores, tokens and wall times of
   the same controlled run, and the sentence of each from those numbers.
 - "Will it work on my code?": the overhead from
@@ -395,7 +398,7 @@ def knows2():
                   if run.complete and not run.test]
     if not controlled:
         raise SystemExit("no complete knows2 run of the harness")
-    k2 = controlled[-1]
+    k2 = bench.headline_run(controlled)
     sit = next(s for s in bench.knows2_situations(earlier + controlled, h, k2) if s.name == "order-sync")
     group = next(g for g in sit.groups if g.run is k2)
 
@@ -420,6 +423,21 @@ def knows2():
         arms[arm] = {"runs": len(k2.of(arm)), "mean": k2.mean(arm), "low": low, "high": high,
                      **k2.outcome_counts(arm)}
     pairs = bench.overlapping({a: k2.interval(a) for a in k2.arms})
+    # Another agent's most recent controlled run, next to the run above: its
+    # `ormaos` arm and this run's `none` arm, each from its own results.
+    latest = {run.folder.parent.name: run for run in controlled if run is not k2 and run.agents != k2.agents}
+    others = []
+    for run in latest.values():
+        if not {"none", "ormaos"} <= set(run.arms) & set(k2.arms):
+            continue
+        a, b = run.outcome_counts("ormaos"), k2.outcome_counts("none")
+        cost_a, cost_b = bench.total_cost(run, "ormaos"), bench.total_cost(k2, "none")
+        if cost_a is None or cost_b is None:
+            continue
+        others.append(f"With {bench.joined(run.models)} on the same tasks ({run.date}): {a['right']} of "
+                      f"{sum(a.values())} answers right with an Ormaos recording, for ${cost_a:.2f} over its "
+                      f"{len(run.of('ormaos'))} runs; {bench.joined(k2.models)} with only the folder, above: "
+                      f"{b['right']} of {sum(b.values())}, for ${cost_b:.2f} over its {len(k2.of('none'))}.")
     three = [a for a in ("none", "raw", "ormaos") if a in k2.arms]
     cases = []
     for name in SITUATIONS:
@@ -439,7 +457,7 @@ def knows2():
     cpu, io = over.workloads[0], over.workloads[1]
     tasks = k2.built["tasks"]
     return {
-        "cases": cases, "tokens": {a: k2.median(a, "tokens") for a in three},
+        "others": others, "cases": cases, "tokens": {a: k2.median(a, "tokens") for a in three},
         "overhead": {"commit": measured.group(0) if measured else over.source["commit"], "runs": over.runs,
                      "cpu": (over.default(cpu[3])["ratio"], cpu[1]), "io": (over.default(io[3])["ratio"], io[1])},
         "sizes": {"recording": [tasks[n]["bytes_ormaos"] for n in k2.names],
@@ -813,6 +831,8 @@ def page(data, k2):
     add('<p class="kicker">The benchmark</p>')
     add('<h2 id="measured-title">Measured</h2>')
     add(f"<p>{html.escape(k2['sentence'])} {html.escape(k2['not_right'])}</p>")
+    for line in k2["others"]:
+        add(f'<p>{esc(line)} <a href="/benchmarks/#model">The model or the context?</a></p>')
     add('<div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th>'
         '<th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th>'
         '<th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>')

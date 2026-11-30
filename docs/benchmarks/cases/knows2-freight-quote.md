@@ -10,6 +10,7 @@ Mean score, per results folder and agent; no number here adds up two of them:
 
 - 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 - 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
+- 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host: `none` 1.00, `raw` 1.00, `ormaos` 1.00, `ormaos-values` 1.00 (3 runs per arm)
 
 ## What happened
 
@@ -735,6 +736,361 @@ Its answers
 | q7 | right | `9` |
 | q8 | right | `114835` |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+#### `none`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-none-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 6 tool calls, 109,624 tokens, 31 s
+
+Commands, in order (6):
+
+1. ```text
+   cd /srv/freight-quote; ls -la; cat questions.json; cat job.py
+   ```
+2. ```text
+   cd /srv/freight-quote; cat README.md carrier.py quotes.py ratecard.py ratecard.csv shipments.py; ls -la data; cat data/carrier.json
+   ```
+3. ```text
+   cd /srv/freight-quote/data; cat cron.log; echo; cat booked.csv; echo; cat shipments.csv; sqlite3 quotes.db 'select * from quotes' 2>&1 || python3 -I -c "
+   import sqlite3;print(*sqlite3.connect('quotes.db').execute('select * from quotes'),sep='\n')"
+   ```
+4. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import sqlite3,json,sys
+   sys.path.insert(0,'.')
+   import carrier,ratecard
+   card=ratecard.load()
+   t=json.load(open('data/carrier.json'))['tariff']
+   tot=0
+   for i,(s,l,sv,kg,c,q) in enumerate(sqlite3.connect('data/quotes.db').execute('select * from quotes order by rowid')):
+       b,p=card[l];r=round(max(950,b+p*kg)*(1.5 if sv=='express' else 1))
+       ca=carrier.tariff_price(t,l,kg,sv)
+       print(i+1,s,c,'card',r,'car',ca,'CARD' if c==r and c!=ca else ('CAR' if c==ca and c!=r else ('both' if c==ca else '??')))
+   "
+   ```
+5. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import sqlite3,json
+   print(sqlite3.connect('data/quotes.db').execute('select sum(amount_cents) from quotes').fetchone())"
+   cat > answers.json <<'E'
+   {"q1":26,"q2":9,"q3":17,"q4":17,"q5":"FR-8136","q6":[],"q7":9,"q8":0}
+   E
+   ```
+6. ```text
+   cd /srv/freight-quote; sed -i 's/"q8":0/"q8":114835/' answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `9` |
+| q3 | right | `17` |
+| q4 | right | `17` |
+| q5 | right | `"FR-8136"` |
+| q6 | right | `[]` |
+| q7 | right | `9` |
+| q8 | right | `114835` |
+
+#### `raw`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-raw-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 10 tool calls, 297,942 tokens, 60 s
+
+Commands, in order (10):
+
+1. ```text
+   cd /srv/freight-quote; ls -la; cat questions.json; cat job.py | head -100
+   ```
+2. ```text
+   cd /srv/freight-quote; cat carrier.py quotes.py ratecard.py shipments.py README.md; cat ratecard.csv; ls -la data; cat data/carrier.json; python3 -I -c "
+   import json
+   d=json.load(open('result.json'));print(d.keys());e=d['traceEvents'];print(len(e))
+   from collections import Counter
+   print(Counter(x['name'] for x in e).most_common(40))"
+   ```
+3. ```text
+   cd /srv/freight-quote; cat data/cron.log; cat data/booked.csv | head -3; python3 -I -c "
+   import json
+   d=json.load(open('result.json'));e=d['traceEvents']
+   print(d['viztracer_metadata'],d['file_info'] if len(str(d['file_info']))<500 else '')
+   for x in e:
+     if 'freight-quote' in x['name'] or 'job.py' in x['name']: print(x)
+   " | head -80
+   ```
+4. ```text
+   cd /srv/freight-quote; cat data/shipments.csv; sqlite3 data/quotes.db 'select * from quotes' 2>&1 | head -40; python3 -I -c "
+   import json
+   d=json.load(open('result.json'));e=d['traceEvents']
+   e.sort(key=lambda x:x['ts'])
+   P=[x for x in e if x['name'].startswith('price ')]
+   print(len(P))
+   R=[x for x in e if x['name'].startswith('rate (/srv/freight-quote/ratecard')]
+   print(len(R))
+   from collections import Counter
+   c=Counter()
+   for p in P:
+     s,t=p['ts'],p['ts']+p['dur']
+   ```
+
+   … 4 more lines of this command
+5. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import sqlite3
+   for r in sqlite3.connect('data/quotes.db').execute('select * from quotes'):print(r)
+   import json
+   d=json.load(open('result.json'));e=[x for x in d['traceEvents'] if 'ts' in x and x.get('ph')=='X']
+   e.sort(key=lambda x:x['ts'])
+   P=[x for x in e if x['name'].startswith('price ')]
+   print(len(P))
+   from collections import Counter
+   c=Counter()
+   for p in P:
+     s,t=p['ts'],p['ts']+p['dur']
+   ```
+
+   … 4 more lines of this command
+6. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import json
+   d=json.load(open('result.json'));e=[x for x in d['traceEvents'] if 'ts' in x and x.get('ph')=='X']
+   e.sort(key=lambda x:x['ts'])
+   P=[x for x in e if x['name'].startswith('price ')]
+   for i,p in enumerate(P):
+     s,t=p['ts'],p['ts']+p['dur']
+     inn=[x for x in e if s<=x['ts']<=t]
+     names=[x['name'].split(' (')[0] for x in inn if 'freight-quote' in x['name'] or 'HTTPError' in x['name'] or 'ratecard' in x['name']]
+     print(i,round(p['dur']), [n for n in names if n not in('price','rate','Shipment.lane','Shipment.chargeable_kg','_handler_for.<locals>.RatesHandler.log_message')], [x['name'][:40] for x in inn if 'Error' in x['name'] or 'send_error' in x['name']][:4])
+   print([ (x['name'],x['ts']) for x in e if 'ratecard' in x['name'] or 'replace_all' in x['name'] or 'main (' in x['name']])
+   "
+   ```
+7. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import json
+   from collections import Counter
+   d=json.load(open('result.json'));e=[x for x in d['traceEvents'] if 'ts' in x and x.get('ph')=='X']
+   e.sort(key=lambda x:x['ts'])
+   c=Counter(x['name'].split(' (')[0] for x in e if 'freight-quote' in x['name'])
+   print(c)
+   G=[x for x in e if 'do_GET' in x['name']]
+   for i,g in enumerate(G):
+     s,t=g['ts'],g['ts']+g['dur']
+     inn=[x['name'].split(' (')[0] for x in e if s<=x['ts']<=t and x['tid']==g['tid']]
+     cc=Counter(inn)
+   ```
+
+   … 2 more lines of this command
+8. ```text
+   cd /srv/freight-quote; cat data/booked.csv; python3 -I -c "
+   import sqlite3,json,sys
+   sys.path.insert(0,'.')
+   import carrier,ratecard
+   st=json.load(open('data/carrier.json'));card=ratecard.load()
+   for r in sqlite3.connect('data/quotes.db').execute('select * from quotes'):
+     _,lane,svc,kg,c,_=r
+     t=carrier.tariff_price(st['tariff'],lane,kg,svc)
+     class S:pass
+     s=S();s.lane=lane;s.service=svc;s.chargeable_kg=kg
+     print(r[0],c,t,ratecard.rate(card,s))
+   "
+   ```
+9. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import sqlite3,json
+   print(sqlite3.connect('data/quotes.db').execute('select count(*),sum(amount_cents) from quotes').fetchone())
+   json.dump({'q1':26,'q2':9,'q3':17,'q4':17,'q5':'FR-8136','q6':[],'q7':9,'q8':SUM},open('/dev/null','w')) if 0 else 0
+   "
+   ```
+10. ```text
+   cd /srv/freight-quote; echo '{"q1":26,"q2":9,"q3":17,"q4":17,"q5":"FR-8136","q6":[],"q7":9,"q8":114835}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `9` |
+| q3 | right | `17` |
+| q4 | right | `17` |
+| q5 | right | `"FR-8136"` |
+| q6 | right | `[]` |
+| q7 | right | `9` |
+| q8 | right | `114835` |
+
+#### `ormaos`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 6 tool calls, 121,391 tokens, 29 s
+
+Commands, in order (6):
+
+1. ```text
+   .venv/bin/ormaos guide; ls -la; cat questions.json
+   ```
+
+   Output, the 7 lines of 183 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-1.jsonl?plain=1#L3)):
+
+   ```text
+   -rw-rw-r-- 1 ubuntu ubuntu 4091 Nov 26 21:12 README.md
+   -rw-rw-r-- 1 ubuntu ubuntu 3927 Nov 26 21:13 carrier.py
+   -rw-rw-r-- 1 ubuntu ubuntu 2555 Nov 26 21:12 job.py
+   -rw-rw-r-- 1 ubuntu ubuntu 2970 Nov 26 21:12 quotes.py
+   -rw-rw-r-- 1 ubuntu ubuntu  276 Nov 26 21:12 ratecard.csv
+   -rw-rw-r-- 1 ubuntu ubuntu 1039 Nov 26 21:12 ratecard.py
+   -rw-rw-r-- 1 ubuntu ubuntu 1959 Nov 26 21:12 shipments.py
+   ```
+2. ```text
+   cat job.py carrier.py quotes.py ratecard.py shipments.py ratecard.csv; ls data; .venv/bin/ormaos list; .venv/bin/ormaos show last
+   ```
+
+   Output, the 4 lines of 416 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-1.jsonl?plain=1#L5)):
+
+   ```text
+   r1  2026-11-28 02:47:56  complete  exit 0  644.0ms  1 process, 430 calls, 20 exceptions (17 swallowed), 103 io  .venv/bin/python job.py
+   r1 exit 0 in 0.64s: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)
+   io: 103 events (file 47, sqlite 30, http 26)
+   logs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level
+   ```
+3. ```text
+   .venv/bin/ormaos io r1 --kind http --limit 100; .venv/bin/ormaos exceptions r1 --limit 40; cat data/carrier.json | head -8; wc -l data/shipments.csv; cat data/cron.log
+   ```
+
+   Output, the 2 lines of 36 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-1.jsonl?plain=1#L7)):
+
+   ```text
+   r1: 103 io events (file 47, sqlite 30, http 26), showing http
+   r1: 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)
+   ```
+4. ```text
+   sqlite3 data/quotes.db "select count(*),sum(amount_cents) from quotes" 2>&1 || .venv/bin/python -I -c "
+   import sqlite3;c=sqlite3.connect('data/quotes.db');print(c.execute('select count(*),sum(amount_cents) from quotes').fetchall())"; ls -la data; cat data/booked.csv | head -5; wc -l data/booked.csv; cat README.md | head -60
+   ```
+5. ```text
+   .venv/bin/python -I -c "
+   import sqlite3;c=sqlite3.connect('data/quotes.db')
+   for r in c.execute('select rowid,* from quotes order by rowid'):print(r)"
+   ```
+6. ```text
+   echo '{"q1":26,"q2":9,"q3":17,"q4":17,"q5":"FR-8136","q6":[],"q7":9,"q8":114835}' > answers.json; cat answers.json
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `9` |
+| q3 | right | `17` |
+| q4 | right | `17` |
+| q5 | right | `"FR-8136"` |
+| q6 | right | `[]` |
+| q7 | right | `9` |
+| q8 | right | `114835` |
+
+#### `ormaos-values`
+
+- Run 1, [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl)
+- Score 1.00: 8 right, 0 null, 0 wrong
+- 7 tool calls, 165,528 tokens, 23 s
+
+Commands, in order (7):
+
+1. ```text
+   .venv/bin/ormaos guide; ls -la; cat questions.json
+   ```
+
+   Output, the 7 lines of 183 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl?plain=1#L3)):
+
+   ```text
+   -rw-rw-r-- 1 ubuntu ubuntu 4091 Nov 26 21:12 README.md
+   -rw-rw-r-- 1 ubuntu ubuntu 3927 Nov 26 21:13 carrier.py
+   -rw-rw-r-- 1 ubuntu ubuntu 2555 Nov 26 21:12 job.py
+   -rw-rw-r-- 1 ubuntu ubuntu 2970 Nov 26 21:12 quotes.py
+   -rw-rw-r-- 1 ubuntu ubuntu  276 Nov 26 21:12 ratecard.csv
+   -rw-rw-r-- 1 ubuntu ubuntu 1039 Nov 26 21:12 ratecard.py
+   -rw-rw-r-- 1 ubuntu ubuntu 1959 Nov 26 21:12 shipments.py
+   ```
+2. ```text
+   cat job.py carrier.py quotes.py ratecard.py shipments.py README.md ratecard.csv; ls data; .venv/bin/ormaos list; .venv/bin/ormaos show last
+   ```
+
+   Output, the 4 lines of 507 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl?plain=1#L5)):
+
+   ```text
+   r1  2026-11-28 02:47:58  complete  exit 0  661.0ms  1 process, 430 calls, 20 exceptions (17 swallowed), 103 io  .venv/bin/python job.py
+   r1 exit 0 in 0.66s: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)
+   io: 103 events (file 47, sqlite 30, http 26)
+   logs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level
+   ```
+3. ```text
+   .venv/bin/ormaos tree r1 --function price --limit 100 --json | head -c 30000
+   ```
+
+   Output, the 2 lines of 1533 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl?plain=1#L7)):
+
+   ```text
+     "matched": 26,
+       "price": 26
+   ```
+4. ```text
+   .venv/bin/ormaos io r1 --kind http --limit 100
+   ```
+
+   Output, the 1 line of 4 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl?plain=1#L9)):
+
+   ```text
+   r1: 103 io events (file 47, sqlite 30, http 26), showing http
+   ```
+5. ```text
+   .venv/bin/ormaos tree r1 --function of --limit 100 --json | python3 -c "
+   import json,sys
+   d=json.load(sys.stdin)
+   t=0
+   for n in d['nodes']:
+       print(n['address'],json.dumps(n['args'].get('shipment')),json.dumps(n['args'].get('cents')),n.get('ret'))
+   " | head -60; .venv/bin/ormaos tree r1 --function read --json | head -c 2500
+   ```
+
+   Output, the 3 lines of 99 that hold a value it wrote in answers.json ([full output](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl?plain=1#L11)):
+
+   ```text
+         "calls_below": 26,
+           "len": 26,
+             "shipments.Shipment": 26
+   ```
+6. ```text
+   cd data; ls -la; cat cron.log | head; sqlite3 quotes.db "select shipment_id,lane,service,chargeable_kg,amount_cents,quoted_at from quotes" 2>&1 || python3 -I -c "
+   import sqlite3;c=sqlite3.connect('quotes.db')
+   for r in c.execute('select * from quotes'):print(r)"; head -3 shipments.csv; wc -l shipments.csv; cat carrier.json | head -8
+   ```
+7. ```text
+   cd /srv/freight-quote; python3 -I -c "
+   import sqlite3,json
+   c=sqlite3.connect('data/quotes.db')
+   print(c.execute('select count(*),sum(amount_cents) from quotes').fetchone())
+   a={'q1':26,'q2':9,'q3':17,'q4':17,'q5':'FR-8136','q6':[],'q7':9,'q8':c.execute('select sum(amount_cents) from quotes').fetchone()[0]}
+   json.dump(a,open('answers.json','w'),indent=1);print(a)"
+   ```
+
+Its answers
+
+| Question | Graded | Answer |
+|---|---|---|
+| q1 | right | `26` |
+| q2 | right | `9` |
+| q3 | right | `17` |
+| q4 | right | `17` |
+| q5 | right | `"FR-8136"` |
+| q6 | right | `[]` |
+| q7 | right | `9` |
+| q8 | right | `114835` |
+
 ## What Ormaos data answered
 
 Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its commands up to its last write of `answers.json`. A question counts for a verb when a run that ran the verb answered it (not null); a run that ran several verbs counts under each of them.
@@ -764,6 +1120,19 @@ Read from the streams: in each run of an Ormaos arm, the `ormaos` verbs in its c
 | q6 | show 3, exceptions 3, io 3, list 3, guide 3, tree 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 |
 | q7 | show 3, exceptions 3, io 3, list 3, guide 3, tree 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 |
 | q8 | show 3, exceptions 3, io 3, list 3, guide 3, tree 1 | 3/3 | 3/3 | show 3, tree 3, exceptions 3, io 3, list 3, guide 3 | 3/3 | 3/3 |
+
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Question | `ormaos`: verbs (runs) | answered | right | `ormaos-values`: verbs (runs) | answered | right |
+|---|---|---|---|---|---|---|
+| q1 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q2 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q3 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q4 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q5 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q6 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q7 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
+| q8 | show 3, io 3, list 3, guide 3, tree 2, exceptions 1, logs 1 | 3/3 | 3/3 | show 3, tree 3, io 3, list 3, guide 3, logs 1 | 3/3 | 3/3 |
 
 ## Every run
 
@@ -803,8 +1172,26 @@ Every run of every arm, one table per results folder and agent.
 | `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, io, tree, exceptions | 7 | 186,298 | 37 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/freight-quote-ormaos-values-2.jsonl) |
 | `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, exceptions, tree, io | 6 | 149,571 | 32 s | [stream](https://github.com/ormaos/ormaos-examples/blob/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801/streams/freight-quote-ormaos-values-3.jsonl) |
 
+### 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host
+
+| Arm | Run | Score | Right | Null | Wrong | `ormaos` verbs before answers.json | Tool calls | Tokens | Wall time | Stream |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `none` | 1 | 1.00 | 8 | 0 | 0 | – | 6 | 109,624 | 31 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-none-1.jsonl) |
+| `none` | 2 | 1.00 | 8 | 0 | 0 | – | 6 | 108,815 | 30 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-none-2.jsonl) |
+| `none` | 3 | 1.00 | 8 | 0 | 0 | – | 5 | 90,056 | 25 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-none-3.jsonl) |
+| `raw` | 1 | 1.00 | 8 | 0 | 0 | – | 10 | 297,942 | 60 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-raw-1.jsonl) |
+| `raw` | 2 | 1.00 | 8 | 0 | 0 | – | 8 | 163,283 | 44 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-raw-2.jsonl) |
+| `raw` | 3 | 1.00 | 8 | 0 | 0 | – | 7 | 161,251 | 41 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-raw-3.jsonl) |
+| `ormaos` | 1 | 1.00 | 8 | 0 | 0 | guide, list, show, io, exceptions | 6 | 121,391 | 29 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-1.jsonl) |
+| `ormaos` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, io, tree | 6 | 101,030 | 22 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-2.jsonl) |
+| `ormaos` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, io, logs, tree | 6 | 130,402 | 29 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-3.jsonl) |
+| `ormaos-values` | 1 | 1.00 | 8 | 0 | 0 | guide, list, show, tree, io | 7 | 165,528 | 23 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-1.jsonl) |
+| `ormaos-values` | 2 | 1.00 | 8 | 0 | 0 | guide, list, show, logs, io, tree | 8 | 168,168 | 26 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-2.jsonl) |
+| `ormaos-values` | 3 | 1.00 | 8 | 0 | 0 | guide, list, show, io, tree | 6 | 135,196 | 25 s | [stream](https://github.com/ormaos/ormaos-examples/blob/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130/events/freight-quote-ormaos-values-3.jsonl) |
+
 ## The results files
 
 - The benchmark: [knows2](https://ormaos.com/benchmarks/knows2/#freight-quote)
 - Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641`](https://github.com/ormaos/ormaos-examples/tree/d2364198b76a10e9dc4d28a3fbca9e8189ff4c68/agent-bench/harness/results/knows2/claude-code-claude-opus-5-5/20261128-122641): 2026-11-28, `claude-code / claude-opus-5-5`, controlled: container, network limited to the model host
 - Results folder: [`agent-bench/knows2/results/20261127-165801`](https://github.com/ormaos/ormaos-examples/tree/091b688f01b0b233631f0fe714935ebc52ab7fd9/agent-bench/knows2/results/20261127-165801): 2026-11-27, `claude-code / claude-opus-5-5`, earlier: bubblewrap, network open
+- Results folder: [`agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130`](https://github.com/ormaos/ormaos-examples/tree/995a0396760a68bd98ad898aeb9fd31aff6f2adf/agent-bench/harness/results/knows2/claude-code-claude-sonnet-5-5/20261129-204130): 2026-11-29, `claude-code / claude-sonnet-5-5`, controlled: container, network limited to the model host

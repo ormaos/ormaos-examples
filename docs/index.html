@@ -3936,6 +3936,7 @@ python3 -I -m json.tool answers.json &gt;/dev/null &amp;&amp; echo ok</pre></det
 <p class="kicker">The benchmark</p>
 <h2 id="measured-title">Measured</h2>
 <p>A Claude coding agent answered questions about what happened inside 9 Python executions, in 108 isolated runs: with an Ormaos recording, 202 of 213 right; with a raw trace, 186; with only the folder the execution left, 147. Null answers, in the same order: 10, 27, 66. Wrong answers: 1, 0, 0.</p>
+<p>With claude-sonnet-5-5 on the same tasks (2026-11-29): 202 of 213 answers right with an Ormaos recording, for $1.76 over its 27 runs; claude-opus-5-5 with only the folder, above: 147 of 213, for $2.59 over its 27. <a href="/benchmarks/#model">The model or the context?</a></p>
 <div class="table-wrap"><table class="results"><thead><tr><th scope="col">Arm</th><th scope="col">Runs</th><th scope="col">Mean score</th><th scope="col">95% interval</th><th scope="col">Right</th><th scope="col">Null</th><th scope="col">Wrong</th></tr></thead><tbody>
 <tr><td><code>none</code></td><td>27</td><td>0.68</td><td>0.54 to 0.82</td><td>147</td><td>66</td><td>0</td></tr>
 <tr><td><code>raw</code></td><td>27</td><td>0.87</td><td>0.79 to 0.95</td><td>186</td><td>27</td><td>0</td></tr>

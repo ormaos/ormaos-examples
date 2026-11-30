@@ -1286,6 +1286,8 @@ main .band > .facts.three {
 
 /* A grid of cells fits the column; the other charts keep a readable font
    and scroll sideways on a narrow screen. */
+table.results td code { white-space: nowrap; }
+
 .chart svg.fit {
   min-width: 0;
 }
