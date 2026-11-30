@@ -87,6 +87,8 @@ pip install git+https://github.com/ormaos/ormaos-python
 python -c "import ormaos"   # no error: the job's Python can see it
 ```
 
+If your `python3` is older than 3.12, use [uv](https://docs.astral.sh/uv/) for the first and third commands; it downloads that Python: `uv venv -p 3.13 .venv && uv pip install --python .venv/bin/python git+https://github.com/ormaos/ormaos-python`
+
 If you have a checkout of `ormaos-python`, install that instead: `pip install /path/to/ormaos-python`.
 
 Then, with the environment still active:
