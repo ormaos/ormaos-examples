@@ -49,7 +49,7 @@ A static page that shows, without installing anything:
 - run 1 of a coding agent on order-sync without and with the recording, from the results of the knows2 benchmark: the two scores, each command as its first 90 characters (whole when opened), the agent's own words;
 - three situations from the benchmark (order-sync, data-pipeline, freight-quote): the mean score, the median tokens and the median wall time with static context, a raw trace and an Ormaos recording, one sentence of numbers each, and the median tokens of the Ormaos arm against static context, with a link to the cost section of the benchmark pages;
 - how to try it, in three commands, with what they print;
-- the numbers of knows2;
+- the numbers of knows2, and under the headline one line per other agent with a controlled run: its right answers and cost with a recording, next to the headline's agent with only the folder;
 - "Will it work on my code?": short answers, each measured (the overhead results, the sizes of the benchmark's recordings) or quoted from the README of ormaos-python at the pinned commit, with a link to the docs. The build fails when the README no longer has a sentence the page quotes;
 - what does not exist yet.
 
@@ -63,6 +63,8 @@ A static page that shows, without installing anything:
 - The overview has, from the controlled runs: one case as a table and what the agent with static context wrote; "What changes, and what it costs" (mean score against tokens per right answer, overall and per task, then a table); three questions answered yes, no or sometimes by a rule written on the page; the tasks in two groups by the score of the static-context arm; every null and wrong answer of the Ormaos arms with the agent's words; what an agent could have used besides the folder, and the control for each; the method as a diagram.
 - Every word that depends on a number (yes / no / sometimes, fewer / more, the group of a task) is computed from the results. Each chart is inline SVG followed by a table of the same numbers.
 - One results folder per agent and model, never added up: a new folder under `agent-bench/harness/results/knows2/` becomes one more point, column or row, with no change to the build.
+- The headline, the knows2 page and the demo page describe the most recent complete run of `HEADLINE_FOLDER` (in the build). With a second agent, the overview has "The model or the context?" right under the headline (mean score per arm of each agent with intervals, one agent's `ormaos` arm next to another's `none` arm, `ormaos` next to `raw` within each agent, the lines of each run's expectations that did not hold, and any run far from the others of its task and arm), and the knows2 page has one section per other agent, with its expectations verbatim and each line marked held or did not hold.
+- A results folder is committed as the harness wrote it, except `.git/` inside the `agent-change` work folders.
 
 ## The Worker in front of the pages: `deploy/ormaos-demo-proxy/`
 
