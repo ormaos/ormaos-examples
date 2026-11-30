@@ -1,7 +1,7 @@
 {
  "ormaos": {
   "repository": "https://github.com/ormaos/ormaos-python",
-  "commit": "0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6",
+  "commit": "e918dcbe13136796f701ca9f6dbc5940342ac9f3",
   "version": "0.0.1"
  },
  "python": "3.14.4",
@@ -25,7 +25,7 @@
  "not_yet": [
   "A package on PyPI. Install from GitHub.",
   "A stable file format. Today's is `provisional-0`.",
-  "Windows and macOS: not tested.",
+  "Windows: not tested.",
   "Reading commands for a folder other than `./.ormaos`.",
   "Line-by-line reading for `tree`, `exceptions`, `io`, `path` and `diff`.",
   "A way to know which signal ended a process that nothing waited for.",
@@ -41,7 +41,7 @@
   "libraries": "Calls inside the standard library and installed packages",
   "c_code": "A file that is iterated (`for line in f`, `csv.reader(f)`) or written by `print(..., file=f)` is read or written inside C code, so only its `open` is seen.",
   "limits": "At most 200,000 calls, 50,000 exceptions, 200,000 lines, 100,000 I/O events and 50,000 logging records are kept per process (`ORMAOS_MAX_CALLS`, `ORMAOS_MAX_EXCEPTIONS`, `ORMAOS_MAX_LINES`, `ORMAOS_MAX_IO`, `ORMAOS_MAX_LOGS`).",
-  "linux": "Tested on Linux only.",
+  "tested": "Tested on Linux and macOS, in CI: Python 3.12, 3.13 and 3.14 on Linux, 3.12 and 3.14 on macOS.",
   "masking": "masking is by name and form: it can leave a secret",
   "servers": "Web servers that start worker processes (uvicorn, gunicorn)"
  },
@@ -1319,7 +1319,7 @@
      "steps": [
       {
        "cmd": "ormaos show r2",
-       "out": "r2 exit 0 in …: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nswallowed 17x urllib.error.HTTPError at job.py:43 in price, raised at /usr/lib/python3.14/urllib/request.py:611  [r2:e3]\nio: 103 events (file 47, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r2:i77]\nio: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429 from carrier.py:37  [r2:i41]\nio: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]\nio: 9x file write data/carrier.json from carrier.py:70  [r2:i8]\n... 1 more lines of code repeated io: ormaos io r2\nlogs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c1 | ormaos io r2 | ormaos io r2:i5 | ormaos logs r2",
+       "out": "r2 exit 0 in …: 1 Python process, 430 calls, 20 exceptions (17 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nswallowed 17x urllib.error.HTTPError at job.py:43 in price, raised at /usr/lib/python3.14/urllib/request.py:611  [r2:e3]\nio: 103 events (file 47, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r2:i5]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r2:i77]\nio: 17x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 429 from carrier.py:37  [r2:i41]\nio: 9x file open data/carrier.json (write) from carrier.py:69  [r2:i7]\nio: 9x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200 from carrier.py:37  [r2:i4]\n... 1 more lines of code repeated io: ormaos io r2\nlogs: 19 logging records (WARNING 17, INFO 2), 19 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos exceptions r2:e3 | ormaos tree r2:c1 | ormaos io r2 | ormaos io r2:i5 | ormaos logs r2",
        "exit": 0,
        "next": [
         "ormaos exceptions r2:e3",
@@ -1336,7 +1336,7 @@
      "steps": [
       {
        "cmd": "ormaos show r1",
-       "out": "r1 exit 0 in …: 1 Python process, 362 calls, 3 exceptions (0 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nio: 137 events (file 81, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]\nio: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]\nio: 26x file write data/carrier.json from carrier.py:70  [r1:i8]\nio: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200 from carrier.py:37  [r1:i4]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r1:i111]\nlogs: 2 logging records (INFO 2), 2 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos tree r1:c1 | ormaos io r1 | ormaos io r1:i5 | ormaos logs r1",
+       "out": "r1 exit 0 in …: 1 Python process, 362 calls, 3 exceptions (0 swallowed, 0 uncaught, 2 StopIteration taken by the interpreter)\ncommand: python job.py\ncode: git commit not read (the working directory is not inside a git repository)\nio: 137 events (file 81, sqlite 30, http 26)\nio: 26x file open data/carrier.json (read) from carrier.py:62  [r1:i5]\nio: 26x file open data/carrier.json (write) from carrier.py:69  [r1:i7]\nio: 26x http GET http://127.0.0.1:…/v1/rates?(not recorded) -> 200 from carrier.py:37  [r1:i4]\nio: 26x file write data/carrier.json from carrier.py:70  [r1:i8]\nio: 26x sqlite \"INSERT INTO quotes VALUES (?, ?, ?, ?, ?, ?)\" from quotes.py:65  [r1:i111]\nlogs: 2 logging records (INFO 2), 2 dropped by the level\nnot collected: io: reads of the 1 file opened at shipments.py:58: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: reads of the 1 file opened at ratecard.py:18: opened for reading, and no `read` call by Python code was seen on a file of that name: if it was read, that was inside C code (a file that is iterated, `for line in f`, `csv.reader`)\nnot collected: io: sockets, at carrier.py:94 (once): a socket was connected or bound there; sockets are not recorded, only HTTP made through http.client or httpx is\nnever recorded: values, and 20 more kinds of things (`ormaos show --full` lists them with the reason)\nnext: ormaos tree r1:c1 | ormaos io r1 | ormaos io r1:i5 | ormaos logs r1",
        "exit": 0,
        "next": [
         "ormaos tree r1:c1",

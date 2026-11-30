@@ -83,7 +83,7 @@ DATA = DOCS / "terminal.json"
 TEMPLATE = HERE / "page.html"
 
 ORMAOS = "https://github.com/ormaos/ormaos-python"
-ORMAOS_COMMIT = "0af96f6fcd701b170b41fb5c4cd78bb6c66f75f6"
+ORMAOS_COMMIT = "e918dcbe13136796f701ca9f6dbc5940342ac9f3"
 EXAMPLES = "https://github.com/ormaos/ormaos-examples"
 SITE = "https://ormaos.com"
 SENTENCE = ("Ormaos records and shows what happened inside your Python execution — "
@@ -300,7 +300,7 @@ README_SAYS = (
     ("libraries", "What is not recorded", r"(?<=\*\*)Calls inside the standard library and installed packages(?=\.\*\*)"),
     ("c_code", "Limitations", r"A file that is iterated .*? is read or written inside C code, so only its `open` is seen\."),
     ("limits", "Limitations", r"(?<=\*\*Limits per process\.\*\* )[^.]*\."),
-    ("linux", "Limitations", r"Tested on Linux only\."),
+    ("tested", "Limitations", r"Tested on Linux and macOS, in CI[^\n]*"),
     ("masking", "Limitations", r"(?<=With `--values`, )masking is by name and form: it can leave a secret"),
     ("servers", "Not yet", r"Web servers that start worker processes \([^)]*\)(?= in the compatibility matrix)"),
 )
@@ -919,8 +919,8 @@ def page(data, k2, prompt):
         ("Where will it not work?",
          f'Other languages: it records Python programs. C code inside libraries: '
          f'{md(says["libraries"][:1].lower() + says["libraries"][1:])} are not recorded, so what a library does in '
-         f'compiled code is seen only at the call of your code that asked for it. {md(says["c_code"])} Windows and '
-         f'macOS: {md(says["linux"][:1].lower() + says["linux"][1:])} What a run could not record is listed in the recording. '
+         f'compiled code is seen only at the call of your code that asked for it. {md(says["c_code"])} Windows: '
+         f'not tested. {md(says["tested"])} What a run could not record is listed in the recording. '
          f'<a href="{DOCS_SITE}/python/concepts/not-collected/">Not collected</a>'),
     ]
     add('<section class="band" id="faq" aria-labelledby="faq-title">')
