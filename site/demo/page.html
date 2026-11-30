@@ -622,7 +622,7 @@ details.text summary::before {
 }
 
 details.text[open] summary::before {
-  content: "2  ";
+  content: "\2212  ";
 }
 
 details.text summary:hover {
@@ -1217,6 +1217,54 @@ footer ul {
   font-size: 15px;
 }
 
+/* "Onboard your agent" and the prompt it copies. The disclosure is on its
+   own line under the buttons; on a phone it sits beside the button, so the
+   first screen still fits. Opened, it takes the whole width. */
+.actions .prompt {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.actions .prompt[open] {
+  flex-basis: 100%;
+}
+
+.prompt summary {
+  display: inline-block;
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.prompt summary::-webkit-details-marker {
+  display: none;
+}
+
+.prompt summary::before {
+  content: "+ ";
+  color: var(--text-dim);
+}
+
+.prompt[open] summary::before {
+  content: "\2212  ";
+}
+
+.prompt summary:hover {
+  color: var(--text);
+}
+
+.prompt .code {
+  margin: 8px 0 0;
+}
+
+.prompt .code-label a {
+  text-decoration: underline;
+}
+
 .sentence {
   margin-top: 16px;
   margin-bottom: 0;
@@ -1235,6 +1283,7 @@ footer ul {
   .numbers dt { margin-top: 8px; font-size: 14px; }
   .first .actions { margin-top: 28px; }
   .first .button { height: 44px; font-size: 17px; }
+  .actions .prompt { flex-basis: 100%; margin-top: -4px; }
   .sentence { margin-top: 24px; font-size: 16px; }
 }
 
@@ -1994,6 +2043,31 @@ h3 + .steps {
         });
       });
     });
+
+    // "Onboard your agent" copies the prompt that is under it.
+    var onboard = document.getElementById("onboard");
+    if (onboard) {
+      var prompt = document.getElementById("onboard-prompt");
+      var idleLabel = onboard.textContent;
+      var wait;
+      onboard.hidden = false;
+      onboard.addEventListener("click", function () {
+        write(prompt.querySelector("code").textContent).then(function () {
+          onboard.textContent = "Copied: paste it into your coding agent";
+          status.textContent = onboard.textContent;
+        }, function () {
+          onboard.textContent = "Not copied: select the prompt under it";
+          prompt.open = true;
+          status.textContent = "Could not copy. The prompt is open: select it and copy it by hand.";
+        }).then(function () {
+          clearTimeout(wait);
+          wait = setTimeout(function () {
+            onboard.textContent = idleLabel;
+            status.textContent = "";
+          }, 5000);
+        });
+      });
+    }
   })();
 </script>
 

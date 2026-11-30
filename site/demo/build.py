@@ -34,6 +34,8 @@ Nothing on the page is typed where it can be produced:
   commit (README_SAYS); the build fails when one of them is gone.
 - The three install commands and the "Not yet" list: from the README of
   ormaos-python at the pinned commit (the package's metadata holds it).
+- The prompt of "Onboard your agent": fetched from ONBOARD at every build;
+  --check fails when the prompt in docs/index.html differs from it.
 
 What differs from one run to the next is written as "…": durations, times of
 day, sizes and port numbers. The folder of the build is written as
@@ -50,7 +52,8 @@ the page that the committed terminal.json gives.
 The time the three commands took is measured only with --measure, on the
 machine that builds, and is kept as it is by a build without it.
 
-Standard library only. Needs git, the network (pip installs from GitHub) and
+Standard library only. Needs git, the network (pip installs from GitHub, the
+prompt is on docs.ormaos.com) and
 the full history of this repository (the benchmark results name commits).
 """
 
@@ -69,6 +72,7 @@ import sys
 import sysconfig
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -88,6 +92,7 @@ VIDEO = ""  # the address of the 3-minute video: with one, the top of the page h
 LIMIT = 60  # reading commands per job
 SITUATIONS = ("order-sync", "data-pipeline", "freight-quote")  # the three situations the page shows
 DOCS_SITE = "https://docs.ormaos.com"
+ONBOARD = f"{DOCS_SITE}/onboard.txt"  # the prompt that onboards a coding agent
 SHOWN_AS = "/tmp/demo"  # how the folder of the build is written
 STDLIB = "/usr/lib/python{}.{}".format(*sys.version_info)  # and that of Python's standard library
 READING = ("show", "tree", "exceptions", "path", "io", "logs", "diff", "list", "status", "guide")
@@ -479,6 +484,22 @@ def esc(text):
     return html.escape(str(text), quote=True)
 
 
+def onboard():
+    """The prompt of "Onboard your agent", as ONBOARD serves it."""
+    request = urllib.request.Request(ONBOARD, headers={"User-Agent": "ormaos-examples site build"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.read().decode("utf-8")
+    except OSError as error:
+        raise SystemExit(f"could not fetch {ONBOARD}: {error}")
+
+
+def embedded(text):
+    """The prompt a built page holds, or None."""
+    found = re.search(r'<pre [^>]*aria-label="The onboarding prompt"><code>(.*?)</code></pre>', text, re.S)
+    return html.unescape(found.group(1)) if found else None
+
+
 def md(text):
     """A line of Markdown as HTML: `code`, links, bold."""
     def one(found):
@@ -596,7 +617,7 @@ def situation_sentence(case):
             f"{100 * ormaos['seconds'] / raw['seconds']:.0f}% of the wall time it used with a raw trace.")
 
 
-def page(data, k2):
+def page(data, k2, prompt):
     first, second = data["scenarios"]
     short = data["ormaos"]["commit"][:7]
     commit_url = f'{ORMAOS}/commit/{data["ormaos"]["commit"]}'
@@ -632,9 +653,17 @@ def page(data, k2):
     add(f'<div><dt>for the three install commands, on the machine that built this page</dt>'
         f"<dd>{sum(seconds):.0f} <small>s</small></dd></div>")
     add("</dl>")
-    add('<p class="actions"><a class="button" href="#try">Try it here</a>'
+    # Without JavaScript the button stays hidden and the prompt is still under "See the prompt".
+    add('<div class="actions"><a class="button" href="#try">Try it here</a>'
         '<a class="button quiet" href="#install">Install it</a>'
-        + (f'<a class="watch" href="{esc(VIDEO)}">Watch the 3-minute video</a>' if VIDEO else "") + "</p>")
+        '<button type="button" class="button quiet" id="onboard" hidden>Onboard your agent</button>'
+        + (f'<a class="watch" href="{esc(VIDEO)}">Watch the 3-minute video</a>' if VIDEO else "")
+        + '<details class="prompt" id="onboard-prompt"><summary>See the prompt</summary>'
+        '<figure class="code wrap tall" data-copy="all">'
+        f'<figcaption class="code-bar"><span class="code-label">The prompt, from <a href="{esc(ONBOARD)}">'
+        f'{esc(ONBOARD.removeprefix("https://"))}</a></span></figcaption>'
+        f'<pre tabindex="0" role="region" aria-label="The onboarding prompt"><code>{esc(prompt)}</code></pre>'
+        "</figure></details></div>")
     add(f'<p class="sentence">{esc(SENTENCE)}</p>')
     add("</section>")
 
@@ -956,7 +985,7 @@ def main(argv=None):
     if args.page_only:
         if old is None:
             raise SystemExit(f"{DATA} is not there")
-        PAGE.write_text(page(old, knows2()), encoding="utf-8")
+        PAGE.write_text(page(old, knows2(), onboard()), encoding="utf-8")
         print(f"wrote {PAGE.relative_to(REPO)} from {DATA.relative_to(REPO)}")
         return 0
     if args.check:
@@ -975,7 +1004,8 @@ def main(argv=None):
     else:
         raise SystemExit("no measurement yet: run with --measure")
     k2 = knows2()
-    text = page(data, k2)
+    prompt = onboard()
+    text = page(data, k2, prompt)
     if not args.check:
         DATA.write_text(dumped(data), encoding="utf-8")
         PAGE.write_text(text, encoding="utf-8")
@@ -1002,9 +1032,11 @@ def main(argv=None):
     if dumped(old) != DATA.read_text(encoding="utf-8"):
         changed.append(DATA)
         print(f"{DATA.relative_to(REPO)} is not written the way the build writes it")
-    text = page(old, k2)
+    text = page(old, k2, prompt)
     if not PAGE.exists() or PAGE.read_text(encoding="utf-8") != text:
         changed.append(PAGE)
+        if embedded(PAGE.read_text(encoding="utf-8") if PAGE.exists() else "") != prompt:
+            print(f"{PAGE.relative_to(REPO)}: the prompt of \"Onboard your agent\" differs from {ONBOARD}")
     for path in dict.fromkeys(changed):
         print(f"{path.relative_to(REPO)}: not as a fresh build writes it")
     if changed:

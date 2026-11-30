@@ -597,7 +597,7 @@ details.text summary::before {
 }
 
 details.text[open] summary::before {
-  content: "2  ";
+  content: "\2212  ";
 }
 
 details.text summary:hover {
