@@ -1608,6 +1608,88 @@ details.one pre {
   font-weight: 500;
 }
 
+/* Three situations from the benchmark: one box each. */
+.three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  margin: 24px 0;
+}
+
+@media (min-width: 60rem) {
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.situation {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.situation h3 {
+  margin-top: 0;
+}
+
+.situation h3 code {
+  font-size: 1em;
+}
+
+.situation p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.situation table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.situation th,
+.situation td {
+  padding: 6px 0 6px 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 400;
+}
+
+.situation thead th {
+  border-top: 0;
+  color: var(--text-dim);
+}
+
+.situation th:first-child,
+.situation td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.situation .more {
+  margin: 14px 0 0;
+}
+
+/* The FAQ: a question, a short answer, a link. */
+.faq {
+  margin-top: 8px;
+}
+
+.faq dt {
+  margin-top: 28px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.faq dd {
+  margin: 6px 0 0;
+  color: var(--text-soft);
+}
+
 .scores {
   font-size: 20px;
   font-weight: 500;

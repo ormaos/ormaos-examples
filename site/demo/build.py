@@ -23,6 +23,12 @@ Nothing on the page is typed where it can be produced:
 - The suggested path above the terminal: its commands are taken from the
   `next:` lines of the recording, and the build fails when what one of them
   printed no longer has what the page says it shows.
+- The three situations from the benchmark: scores, tokens and wall times of
+  the same controlled run, and the sentence of each from those numbers.
+- "Will it work on my code?": the overhead from
+  site/benchmarks/overhead/RESULTS.md, the sizes from the benchmark's
+  build.json, and sentences of the README of ormaos-python at the pinned
+  commit (README_SAYS); the build fails when one of them is gone.
 - The three install commands and the "Not yet" list: from the README of
   ormaos-python at the pinned commit (the package's metadata holds it).
 
@@ -77,6 +83,8 @@ SENTENCE = ("Ormaos records and shows what happened inside your Python execution
             "the runtime context for your agent and for you.")
 VIDEO = ""  # the address of the 3-minute video: with one, the top of the page has a line that links to it
 LIMIT = 60  # reading commands per job
+SITUATIONS = ("order-sync", "data-pipeline", "freight-quote")  # the three situations the page shows
+DOCS_SITE = "https://docs.ormaos.com"
 SHOWN_AS = "/tmp/demo"  # how the folder of the build is written
 STDLIB = "/usr/lib/python{}.{}".format(*sys.version_info)  # and that of Python's standard library
 READING = ("show", "tree", "exceptions", "path", "io", "logs", "diff", "list", "status", "guide")
@@ -272,6 +280,35 @@ def section_of(readme, title):
     return found.group(1)
 
 
+# What the FAQ of the page quotes from the README of ormaos-python at the
+# pinned commit: (key, section, pattern). The build fails when one is gone.
+README_SAYS = (
+    ("worst", "Overhead", r"The CPU workload is the worst case: [^.]*\."),
+    ("leaves", "How it works", r"(?<=\*\*Nothing leaves the machine\*\*: )[^\n]+"),
+    ("values", "Values, only when you ask: `--values`", r"Without this option no value is recorded[^.]*\."),
+    ("masked", "Values, only when you ask: `--values`", r"with what is likely a secret written as `\*\*\*`"),
+    ("where", "What is recorded", r"Every call, exception, I/O event and logging record says[^.]*\."),
+    ("children", "How it works", r"(?<=\*\*Child processes\*\* )are in the same recording"),
+    ("libraries", "What is not recorded", r"(?<=\*\*)Calls inside the standard library and installed packages(?=\.\*\*)"),
+    ("c_code", "Limitations", r"A file that is iterated .*? is read or written inside C code, so only its `open` is seen\."),
+    ("limits", "Limitations", r"(?<=\*\*Limits per process\.\*\* )[^.]*\."),
+    ("linux", "Limitations", r"Tested on Linux only\."),
+    ("masking", "Limitations", r"(?<=With `--values`, )masking is by name and form: it can leave a secret"),
+    ("servers", "Not yet", r"Web servers that start worker processes \([^)]*\)(?= in the compatibility matrix)"),
+)
+
+
+def readme_says(readme):
+    out = {}
+    for key, title, pattern in README_SAYS:
+        found = re.search(pattern, section_of(readme, title))
+        if not found:
+            raise SystemExit(f"the README of ormaos-python no longer says, under {title!r}, what the FAQ quotes: "
+                             f"{pattern}")
+        out[key] = found.group(0)
+    return out
+
+
 def terminal():
     """Everything the build runs: the two jobs, and what it reads from the
     installed package."""
@@ -306,6 +343,7 @@ def terminal():
                     "expected": first["facts"]["reset"] + "\n" + first["nodes"][0]["steps"][0]["out"]},
         "agents_md": line["out"],
         "not_yet": not_yet,
+        "readme": readme_says(readme),
         "scenarios": [first, second],
     }
 
@@ -382,7 +420,30 @@ def knows2():
         arms[arm] = {"runs": len(k2.of(arm)), "mean": k2.mean(arm), "low": low, "high": high,
                      **k2.outcome_counts(arm)}
     pairs = bench.overlapping({a: k2.interval(a) for a in k2.arms})
+    three = [a for a in ("none", "raw", "ormaos") if a in k2.arms]
+    cases = []
+    for name in SITUATIONS:
+        if name not in k2.names:
+            continue
+        facts = {}
+        for arm in three:
+            records = k2.of(arm, name)
+            facts[arm] = {"mean": k2.mean(arm, name), "tokens": k2.median(arm, "tokens", name),
+                          "seconds": k2.median(arm, "wall_seconds", name),
+                          "null": sum(1 for r in records for q in r["right"] if k2.outcome(r, q)[0] == "null"),
+                          "asked": sum(len(r["right"]) for r in records)}
+        cases.append({"name": name, "arms": facts, "runs": len(k2.of(three[0], name)),
+                      "url": f"/benchmarks/cases/knows2-{name}/"})
+    over = bench.Overhead()
+    measured = re.match(r"[0-9a-f]{40}", over.facts.get("Commit of ormaos-python", ""))
+    cpu, io = over.workloads[0], over.workloads[1]
+    tasks = k2.built["tasks"]
     return {
+        "cases": cases, "tokens": {a: k2.median(a, "tokens") for a in three},
+        "overhead": {"commit": measured.group(0) if measured else over.source["commit"], "runs": over.runs,
+                     "cpu": (over.default(cpu[3])["ratio"], cpu[1]), "io": (over.default(io[3])["ratio"], io[1])},
+        "sizes": {"recording": [tasks[n]["bytes_ormaos"] for n in k2.names],
+                  "trace": [tasks[n]["trace_bytes"] for n in k2.names], "text": bench.size_text},
         "sentence": bench.knows2_sentence(k2), "not_right": bench.knows2_not_right(k2),
         "bench": bench, "date": k2.date, "environment": k2.environment, "agents": k2.agents,
         "folder": bench.rel(k2.folder), "folder_url": bench.tree(k2.commit, k2.folder),
@@ -497,6 +558,24 @@ def all_outputs(scenario):
                    f'<div class="term"><pre tabindex="0">{body}</pre></div>\n</details>')
     out.append("</section>")
     return "\n".join(out)
+
+
+def situation_sentence(case):
+    """One sentence of numbers for a situation of the benchmark."""
+    arms = case["arms"]
+    static, raw, ormaos = arms.get("none"), arms.get("raw"), arms.get("ormaos")
+    if case["name"] == "order-sync" and static and ormaos:
+        return (f"With static context, {static['null']} of {static['asked']} answers were null; with an Ormaos "
+                f"recording, {ormaos['null']} of {ormaos['asked']}.")
+    if not (raw and ormaos):
+        return ""
+    tokens = f"{100 * ormaos['tokens'] / raw['tokens']:.0f}% of the tokens"
+    if case["name"] == "data-pipeline":
+        return (f"With an Ormaos recording the agent used {tokens} it used with a raw trace; its mean score was "
+                f"{ormaos['mean']:.2f}, against {raw['mean']:.2f}.")
+    every = "Every arm answered every question. " if all(v["mean"] == 1.0 for v in arms.values()) else ""
+    return (f"{every}With an Ormaos recording the agent used {tokens} and "
+            f"{100 * ormaos['seconds'] / raw['seconds']:.0f}% of the wall time it used with a raw trace.")
 
 
 def page(data, k2):
@@ -650,6 +729,37 @@ def page(data, k2):
         'case</a>; the other jobs and the method, on <a href="/benchmarks/">the benchmarks</a>.</p>')
     add("</section>")
 
+    # 3b. Three situations
+    words = {"none": "static context", "raw": "raw trace", "ormaos": "Ormaos"}
+    add('<section class="band" id="situations" aria-labelledby="situations-title">')
+    add('<p class="kicker">From the same run</p>')
+    add('<h2 id="situations-title">Three situations from the benchmark</h2>')
+    add("<p>Static context is the folder: the code and what the execution left. Runtime context is a record of the "
+        "execution itself: a raw trace, or an Ormaos recording. Three programs of the benchmark, each with the "
+        f"mean score of its runs and the median tokens and wall time of a run, from the run of {esc(k2['date'])}.</p>")
+    add('<div class="wide"><div class="three">')
+    for case in k2["cases"]:
+        add(f'<article class="situation" aria-labelledby="sit-{esc(case["name"])}">')
+        add(f'<h3 id="sit-{esc(case["name"])}"><code>{esc(case["name"])}</code></h3>')
+        add(f"<p>{esc(situation_sentence(case))}</p>")
+        add('<table><thead><tr><th scope="col">Context</th><th scope="col">Score</th><th scope="col">Tokens</th>'
+            '<th scope="col">Time</th></tr></thead><tbody>')
+        for arm, v in case["arms"].items():
+            add(f'<tr><td>{esc(words[arm])}</td><td>{v["mean"]:.2f}</td><td>{v["tokens"]:,.0f}</td>'
+                f'<td>{v["seconds"]:.0f} s</td></tr>')
+        add("</tbody></table>")
+        add(f'<p class="more"><a href="{esc(case["url"])}">{n(case["runs"], "run")} per arm, every answer</a></p>')
+        add("</article>")
+    add("</div></div>")
+    tokens = k2["tokens"]
+    if "none" in tokens and "ormaos" in tokens:
+        more = tokens["ormaos"] > tokens["none"]
+        add("<p>Against static context, the agent with an Ormaos recording uses "
+            + ("more tokens, because it reads the recording as well as the folder" if more else "no more tokens")
+            + f": a median of {tokens['ormaos']:,.0f} per run against {tokens['none']:,.0f}, over every program of the "
+            'benchmark. <a href="/benchmarks/#cost">What changes, and what it costs</a>.</p>')
+    add("</section>")
+
     # 4. Install
     install = data["install"]
     add('<section class="band" id="install" aria-labelledby="install-title">')
@@ -718,6 +828,59 @@ def page(data, k2):
         f'{n(k2["records"], "run")}: <a href="{esc(k2["folder_url"])}"><code>{esc(k2["folder"])}</code></a>. The '
         'method, every question and answer, what recording costs in time, and what these runs do not show are on '
         '<a href="/benchmarks/">the benchmarks</a>.</p>')
+    add("</section>")
+
+    # 5b. The FAQ
+    says, over, sizes = data["readme"], k2["overhead"], k2["sizes"]
+    size = sizes["text"]
+    over_url = f'{ORMAOS}/commit/{over["commit"]}'
+    def about(text):
+        return text.split(": ", 1)[-1].rstrip(".")
+
+    faq = [
+        ("How much slower does my program run while it is recorded?",
+         f'Measured on two workloads, on one machine, at commit <a href="{over_url}"><code>{over["commit"][:7]}</code></a> '
+         f'of ormaos-python, {over["runs"]} runs each: the whole command took x{over["cpu"][0]:.2f} the time on a '
+         f'CPU workload ({md(about(over["cpu"][1]))}) and x{over["io"][0]:.2f} on an I/O workload '
+         f'({md(about(over["io"][1]))}). {md(says["worst"])} A program that spends its time in I/O or inside '
+         f'libraries makes fewer calls of its own code. <a href="/benchmarks/overhead/">Every row</a> · '
+         f'<a href="{DOCS_SITE}/python/concepts/overhead/">Overhead</a>'),
+        ("How big is a recording?",
+         f'The recordings of the {len(sizes["recording"])} executions of the benchmark take from '
+         f'{size(min(sizes["recording"]))} to {size(max(sizes["recording"]))} on disk; a raw trace of the same '
+         f'executions, from {size(min(sizes["trace"]))} to {size(max(sizes["trace"]))}. '
+         f'{md(says["limits"])} <a href="{DOCS_SITE}/python/reference/limits/">Limits</a>'),
+        ("What leaves my machine?",
+         f'Nothing. From the README: "{md(says["leaves"])}" <a href="{DOCS_SITE}/python/concepts/privacy/">Privacy</a>'),
+        ("Are the values of my data recorded?",
+         f'Never by default: shapes, such as <code>list[36 parse.Order]</code>, and names. {md(says["values"])} With '
+         f'<code>--values</code>, that one recording also holds arguments, results and exception messages, cut, and '
+         f'{md(says["masked"])}; {md(says["masking"])}. '
+         f'<a href="{DOCS_SITE}/python/concepts/shapes-and-values/">Shapes and values</a>'),
+        ("Does it follow threads, subprocesses and async code?",
+         f'{md(says["where"])} Python child processes {md(says["children"])}. '
+         f'<a href="{DOCS_SITE}/python/concepts/subprocesses/">Subprocesses</a>'),
+        ("Can I run it in production?",
+         f'Not yet. No run in production has been measured: the overhead above is of two small workloads. '
+         f'{md(says["servers"])} are not in the compatibility matrix. <a href="{DOCS_SITE}/not-yet/">Not yet</a>'),
+        ("Does it need root access?",
+         f'No. It is a Python package in the environment of your program ({esc(data["install"]["needs"])}) and it '
+         'records from inside the Python process, with <code>sys.monitoring</code> and audit hooks. '
+         f'<a href="{DOCS_SITE}/python/install/">Install</a>'),
+        ("Where will it not work?",
+         f'Other languages: it records Python programs. C code inside libraries: '
+         f'{md(says["libraries"][:1].lower() + says["libraries"][1:])} are not recorded, so what a library does in '
+         f'compiled code is seen only at the call of your code that asked for it. {md(says["c_code"])} Windows and '
+         f'macOS: {md(says["linux"][:1].lower() + says["linux"][1:])} What a run could not record is listed in the recording. '
+         f'<a href="{DOCS_SITE}/python/concepts/not-collected/">Not collected</a>'),
+    ]
+    add('<section class="band" id="faq" aria-labelledby="faq-title">')
+    add('<p class="kicker">Measured or declared</p>')
+    add('<h2 id="faq-title">Will it work on my code?</h2>')
+    add('<dl class="faq">')
+    for question, answer in faq:
+        add(f"<div><dt>{esc(question)}</dt><dd>{answer}</dd></div>")
+    add("</dl>")
     add("</section>")
 
     # 6. Not yet
@@ -820,6 +983,8 @@ def main(argv=None):
         changed.append(DATA)
         print(f"{DATA.relative_to(REPO)} is not written the way the build writes it")
     text = page(old, k2)
+    if not PAGE.exists() or PAGE.read_text(encoding="utf-8") != text:
+        changed.append(PAGE)
     for path in dict.fromkeys(changed):
         print(f"{path.relative_to(REPO)}: not as a fresh build writes it")
     if changed:
