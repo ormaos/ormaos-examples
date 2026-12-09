@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-Example programs for Ormaos, and the hackathon demo page (in `docs/`, published at ormaos.com/demo with Cloudflare Pages). Public, Apache 2.0. Ormaos itself lives in the sibling repository `ormaos-python`; install it with `pip install -e ../ormaos-python`.
+Example programs for Ormaos, and the demo page (in `docs/`, published at ormaos.com/demo with Cloudflare Pages). Public, Apache 2.0. Ormaos itself lives in the sibling repository `ormaos-python`; install it with `pip install -e ../ormaos-python`.
 
 ## The demo app: `order-sync/`
 
@@ -44,7 +44,7 @@ Seven small programs: `web-backend` (FastAPI, SQLite), `data-pipeline` (pandas),
 ## The demo page: `docs/`
 
 A static page that shows, without installing anything:
-- a first screen, at 1440 and at 390 pixels wide: a title with the number of orders the recorded run of order-sync skipped, the problem in three lines, three large numbers (the exceptions that run swallowed, the right answers of run 1 without and with the recording, the seconds the three install commands took), three buttons and the public sentence. The third button, "Onboard your agent", copies the prompt of https://docs.ormaos.com/onboard.txt, which the build fetches and embeds; "See the prompt" under it shows the whole text without JavaScript, and `--check` fails when the embedded text differs from that address. `VIDEO` in the build is the address of the video; with one, a line that links to it is next to the buttons;
+- a first screen, at 1440 and at 390 pixels wide: a title with the number of orders the recorded run of order-sync skipped, the problem in three lines, three large numbers (the exceptions that run swallowed, the right answers of run 1 without and with the recording, the seconds the three install commands took), three buttons and the public sentence. The third button, "Onboard your agent", copies the prompt of https://docs.ormaos.com/onboard.txt, which the build fetches and embeds; "See the prompt" under it shows the whole text without JavaScript, and `--check` fails when the embedded text differs from that address;
 - a terminal to try in the browser, one tab per demo job: it starts with `ormaos run -- python job.py` and its output, and every command of a `next:` line is a button that shows what that command printed. Above it, a suggested path of four of those commands, taken from the `next:` lines by the build;
 - run 1 of a coding agent on order-sync without and with the recording, from the results of the knows2 benchmark: the two scores, each command as its first 90 characters (whole when opened), the agent's own words;
 - three situations from the benchmark (order-sync, data-pipeline, freight-quote): the mean score, the median tokens and the median wall time with static context, a raw trace and an Ormaos recording, one sentence of numbers each, and the median tokens of the Ormaos arm against static context, with a link to the cost section of the benchmark pages;

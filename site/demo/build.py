@@ -88,7 +88,6 @@ EXAMPLES = "https://github.com/ormaos/ormaos-examples"
 SITE = "https://ormaos.com"
 SENTENCE = ("Ormaos records and shows what happened inside your Python execution — "
             "the runtime context for your agent and for you.")
-VIDEO = "https://youtu.be/Hou9Xl8EF84"  # the address of the 3-minute video: with one, the top of the page has a line that links to it
 LIMIT = 60  # reading commands per job
 SITUATIONS = ("order-sync", "data-pipeline", "freight-quote")  # the three situations the page shows
 DOCS_SITE = "https://docs.ormaos.com"
@@ -657,7 +656,6 @@ def page(data, k2, prompt):
     add('<div class="actions"><a class="button" href="#try">Try it here</a>'
         '<a class="button quiet" href="#install">Install it</a>'
         '<button type="button" class="button quiet" id="onboard" hidden>Onboard your agent</button>'
-        + (f'<a class="watch" href="{esc(VIDEO)}">Watch the 3-minute video</a>' if VIDEO else "")
         + '<details class="prompt" id="onboard-prompt"><summary>See the prompt</summary>'
         '<figure class="code wrap tall" data-copy="all">'
         f'<figcaption class="code-bar"><span class="code-label">The prompt, from <a href="{esc(ONBOARD)}">'

@@ -4,7 +4,7 @@ The Cloudflare Worker that serves the pages of this repository under ormaos.com.
 
 ## What it does
 
-The pages in [`docs/`](../../docs) are published as the Cloudflare Pages project `ormaos-demo`, at `ormaos-demo.pages.dev`. The home page of ormaos.com is built from a private repository that predates the event and is not part of this project; this Worker is the only part of it written for the project. It runs on two routes of the `ormaos.com` zone and passes each request to the Pages project, so that the pages have an address under ormaos.com.
+The pages in [`docs/`](../../docs) are published as the Cloudflare Pages project `ormaos-demo`, at `ormaos-demo.pages.dev`. The home page of ormaos.com is built from a private repository; this Worker is the only part of the site that lives here. It runs on two routes of the `ormaos.com` zone and passes each request to the Pages project, so that the pages have an address under ormaos.com.
 
 | Request | What is served |
 |---|---|
